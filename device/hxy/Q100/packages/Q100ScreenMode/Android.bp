@@ -1,0 +1,11 @@
+android_app {
+    name: "Q100ScreenMode",
+    srcs: ["src/**/*.java"],
+    resource_dirs: ["res"],
+    certificate: "platform",
+    sdk_version: "current",
+    product_specific: true,
+    optimize: {
+        enabled: false,
+    },
+}

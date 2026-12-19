@@ -1,0 +1,81 @@
+diff --git a/packages/SettingsProvider/res/values/defaults.xml b/packages/SettingsProvider/res/values/defaults.xml
+index 99b15db7..7ea06796 100644
+--- a/packages/SettingsProvider/res/values/defaults.xml
++++ b/packages/SettingsProvider/res/values/defaults.xml
+@@ -29,6 +29,10 @@
+     <bool name="def_auto_time">true</bool>
+     <bool name="def_auto_time_zone">true</bool>
+     <bool name="def_accelerometer_rotation">false</bool>
++    <!-- Default bitmask for Settings.System.ACCELEROMETER_ROTATION_ANGLES (0, 90, 270 deg) -->
++    <integer name="def_accelerometer_rotation_angles">11</integer>
++    <!-- Default for Settings.Secure.SHOW_ROTATION_SUGGESTIONS -->
++    <integer name="def_show_rotation_suggestions">1</integer>
+     <!-- Default screen brightness, from 0 to 255.  102 is 40%. -->
+     <integer name="def_screen_brightness">102</integer>
+     <bool name="def_screen_brightness_automatic_mode">false</bool>
+diff --git a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+index 62fff96c..1a59a7df 100644
+--- a/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
++++ b/packages/SettingsProvider/src/com/android/providers/settings/DatabaseHelper.java
+@@ -2266,6 +2266,9 @@ class DatabaseHelper extends SQLiteOpenHelper {
+             loadBooleanSetting(stmt, Settings.System.ACCELEROMETER_ROTATION,
+                     R.bool.def_accelerometer_rotation);
+ 
++            loadIntegerSetting(stmt, Settings.System.ACCELEROMETER_ROTATION_ANGLES,
++                    R.integer.def_accelerometer_rotation_angles);
++
+             loadIntegerSetting(stmt, Settings.System.USER_ROTATION, R.integer.def_user_rotation);
+ 
+             loadDefaultHapticSettings(stmt);
+@@ -2394,6 +2397,9 @@ class DatabaseHelper extends SQLiteOpenHelper {
+             loadIntegerSetting(stmt, Settings.Secure.SLEEP_TIMEOUT,
+                     R.integer.def_sleep_timeout);
+ 
++            loadIntegerSetting(stmt, Settings.Secure.SHOW_ROTATION_SUGGESTIONS,
++                    R.integer.def_show_rotation_suggestions);
++
+             /*
+              * IMPORTANT: Do not add any more upgrade steps here as the global,
+              * secure, and system settings are no longer stored in a database
+diff --git a/services/core/java/com/android/server/wm/DisplayRotation.java b/services/core/java/com/android/server/wm/DisplayRotation.java
+index 5f69c6e6..1a66e1af 100644
+--- a/services/core/java/com/android/server/wm/DisplayRotation.java
++++ b/services/core/java/com/android/server/wm/DisplayRotation.java
+@@ -216,7 +216,9 @@ public class DisplayRotation {
+     @AllowAllRotations
+     private int mAllowAllRotations = ALLOW_ALL_ROTATIONS_UNDEFINED;
+ 
+-    private int mUserRotationAngles = -1;
++    private static final int DEFAULT_ACCELEROMETER_ROTATION_ANGLES = 1 | 2 | 8;
++
++    private int mUserRotationAngles = DEFAULT_ACCELEROMETER_ROTATION_ANGLES;
+ 
+     @WindowManagerPolicy.UserRotationMode
+     private int mUserRotationMode = WindowManagerPolicy.USER_ROTATION_FREE;
+@@ -1422,13 +1424,9 @@ public class DisplayRotation {
+ 
+             case ActivityInfo.SCREEN_ORIENTATION_USER:
+             case ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED:
+-                // When all rotations enabled it works with any of the 4 rotations
+-                if (getAllowAllRotations() == ALLOW_ALL_ROTATIONS_ENABLED) {
+-                    return preferredRotation >= 0;
+-                }
+-
+-                // Works with any rotation except upside down.
+-                return (preferredRotation >= 0) && (preferredRotation != Surface.ROTATION_180);
++                return RotationPolicy.isRotationAllowed(preferredRotation,
++                        mUserRotationAngles,
++                        getAllowAllRotations() != ALLOW_ALL_ROTATIONS_DISABLED);
+         }
+ 
+         return false;
+@@ -1584,7 +1582,8 @@ public class DisplayRotation {
+             }
+ 
+             final int userRotationAngles = Settings.System.getIntForUser(resolver,
+-                    Settings.System.ACCELEROMETER_ROTATION_ANGLES, -1, UserHandle.USER_CURRENT);
++                    Settings.System.ACCELEROMETER_ROTATION_ANGLES,
++                    DEFAULT_ACCELEROMETER_ROTATION_ANGLES, UserHandle.USER_CURRENT);
+             if (mUserRotationAngles != userRotationAngles) {
+                 mUserRotationAngles = userRotationAngles;
+                 shouldUpdateRotation = true;

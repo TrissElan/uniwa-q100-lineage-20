@@ -27,6 +27,8 @@ PATCH_ENTRIES=(
   "frameworks/base|14_frameworks-base_q100-keyboard-backlight.patch"
   "frameworks/base|15_frameworks-base_q100-hide-lockscreen-icon.patch"
   "frameworks/av|16_frameworks-av_q100-camera-sensor-orientation.patch"
+  "packages/apps/Settings|17_packages-apps-Settings_q100-hide-2button-nav.patch"
+  "frameworks/base|18_frameworks-base_q100-default-rotation-angles.patch"
 )
 
 # Pre-flight path verification

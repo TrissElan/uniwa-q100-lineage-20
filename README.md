@@ -6,9 +6,9 @@ This build preserves the stock `vendor`, `vendor_dlkm`, `odm_dlkm`, and `boot` p
 
 ## Repository Structure
 
-- `device/hxy/Q100/`: Board and product configuration, physical keyboard keylayout/keychars/IDC files, RRO overlays, SEPolicy, recovery init, and `prebuilt/dtb.img`
+- `device/hxy/Q100/`: Board and product configuration, physical keyboard keylayout/keychars/IDC files, `configs/display/display_settings.xml` (enabling `ignoreOrientationRequest=true` by default on `/product/etc/display_settings.xml`), RRO overlays (`FrameworksResQ100` with `config_allowAllRotations=true`, `SystemUIResQ100` with `quick_settings_tiles_default`, etc.), built-in `packages/Q100ScreenMode` (9:16 Quick Settings tile packaged in `product.img`), SEPolicy, recovery init, and `prebuilt/dtb.img`
 - `vendor/hxy/Q100/`: Upper-OS proprietary modules for MediaTek IMS/VoLTE and ST21NFC
-- `patches/`: 16 patches (`01`–`16`) applied to the LineageOS 20.0 source tree:
+- `patches/`: 18 patches (`01`–`18`) applied to the LineageOS 20.0 source tree:
   - `01`–`03`: Custom actions for the hardware Home/Side keys and LineageParts settings integration (`lineage-sdk`, `frameworks/base`, `packages/apps/LineageParts`)
   - `04`: `build/soong` MediaTek boot JAR allowlist entries
   - `05`: `hardware/mediatek` build support for `bootctrl` and `libmtk_bsg` without kernel sources
@@ -18,7 +18,9 @@ This build preserves the stock `vendor`, `vendor_dlkm`, `odm_dlkm`, and `boot` p
   - `10`: `packages/apps/Dialer` layout adjustments for the square display
   - `13`: `packages/apps/ThemePicker` grid, quick affordance, and font picker layout fixes
   - `16`: `frameworks/av` camera sensor orientation fix (0 deg)
-- `apply_patches.sh`: Applies all 16 patches in order (stops immediately on error; skips patches already applied)
+  - `17`: `packages/apps/Settings` remove 2-button navigation option (keep Gesture and 3-button navigation)
+  - `18`: `frameworks/base` set default accelerometer rotation angles (`0°`/`90°`/`270°`, bitmask `11`, excluding `180°`) and enable rotation suggestions (`1`) by default
+- `apply_patches.sh`: Applies all 18 patches in order (stops immediately on error; skips patches already applied)
 - `manifest_pinned.xml`: Pinned `repo` manifest snapshot captured at build verification time
 - `ime_q100/`: Source code and prebuilt APK (`ime_q100/out/Q100PhysicalIme.apk`) for the optional Korean/English physical QWERTY keyboard IME (`com.q100.physicalime`)
 
@@ -31,7 +33,7 @@ Prebuilt release-key signed images are published under [GitHub Releases](../../r
 | `vbmeta_q100_flags1.img` | Yes | AVB `vbmeta` image signed with `--flags 1` (hashtree verification disabled) |
 | `lineage_Q100_vendor_boot.img` | Yes | `vendor_boot` image repacked with Lineage Recovery and `fastbootd` support |
 | `system.img` | Yes | Release-key signed LineageOS 20.0 `system` partition image |
-| `product.img` | Yes | Release-key signed LineageOS 20.0 `product` partition image |
+| `product.img` | Yes | Release-key signed LineageOS 20.0 `product` partition image (includes built-in `Q100ScreenMode` 9:16 Quick Settings tile) |
 | `logo.img` | Optional | Custom 720x672 boot splash image for the MediaTek `logo` partition |
 | `Q100PhysicalIme.apk` | Optional | Korean (2-beolsik) / English physical QWERTY IME (`com.q100.physicalime`); see below |
 | `SHA256SUMS.txt` | Verification | SHA-256 checksums for all 6 release artifacts |
@@ -152,8 +154,8 @@ export CCACHE_EXEC="$(command -v ccache)"
 export CCACHE_DIR="$HOME/.ccache"
 
 source build/envsetup.sh
-lunch lineage_Q100-userdebug
-m target-files-package
+lunch lineage_Q100-user
+m mkbootimg target-files-package
 ```
 
 To build individual partitions only:
@@ -172,7 +174,18 @@ mkdir -p out/signed_release
 
 TARGET_FILES="out/target/product/Q100/obj/PACKAGING/target_files_intermediates/lineage_Q100-target_files-eng.${USER}.zip"
 
-sign_target_files_apks -o -d "$HOME/.android-certs"   --extra_apks AdServicesApk.apk="$HOME/.android-certs/releasekey"   --extra_apks HalfSheetUX.apk="$HOME/.android-certs/releasekey"   --extra_apks OsuLogin.apk="$HOME/.android-certs/releasekey"   --extra_apks SafetyCenterResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceConnectivityResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceUwbResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceWifiResources.apk="$HOME/.android-certs/releasekey"   --extra_apks WifiDialog.apk="$HOME/.android-certs/releasekey"   --extra_apex_payload_key com.android.adbd.apex="$HOME/.android-certs/apex_payload.pem"   "${TARGET_FILES}"   out/signed_release/signed-target_files.zip
+sign_target_files_apks -o -d "$HOME/.android-certs" \
+  --extra_apks AdServicesApk.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks HalfSheetUX.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks OsuLogin.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks SafetyCenterResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks ServiceConnectivityResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks ServiceUwbResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks ServiceWifiResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks WifiDialog.apk="$HOME/.android-certs/releasekey" \
+  --extra_apex_payload_key com.android.adbd.apex="$HOME/.android-certs/apex_payload.pem" \
+  "${TARGET_FILES}" \
+  out/signed_release/signed-target_files.zip
 
 img_from_target_files out/signed_release/signed-target_files.zip out/signed_release/signed-img.zip
 unzip -o out/signed_release/signed-img.zip system.img product.img -d out/signed_release/

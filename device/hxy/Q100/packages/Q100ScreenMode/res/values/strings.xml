@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Q100 Screen Mode</string>
+    <string name="tile_label">Portrait 9:16</string>
+    <string name="tile_label_active">Portrait On</string>
+    <string name="tile_subtitle_off">Full width</string>
+    <string name="tile_subtitle_on">9:16 scaled</string>
+</resources>

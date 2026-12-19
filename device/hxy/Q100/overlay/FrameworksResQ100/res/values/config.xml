@@ -69,6 +69,7 @@
     <integer name="config_defaultPeakRefreshRate">60</integer>
     <bool name="config_powerDecoupleAutoSuspendModeFromDisplay">true</bool>
     <bool name="config_powerDecoupleInteractiveModeFromDisplay">true</bool>
+    <bool name="config_allowAllRotations">true</bool>
 
     <!-- Navigation bar (default Gesture Navigation = 2) & Dual SIM -->
     <bool name="config_showNavigationBar">true</bool>

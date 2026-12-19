@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Q100 화면 모드</string>
+    <string name="tile_label">세로 화면 (9:16)</string>
+    <string name="tile_label_active">세로 화면 켜짐</string>
+    <string name="tile_subtitle_off">전체 너비</string>
+    <string name="tile_subtitle_on">9:16 축소</string>
+</resources>

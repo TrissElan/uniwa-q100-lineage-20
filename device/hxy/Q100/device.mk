@@ -43,6 +43,7 @@ PRODUCT_PACKAGES += \
     CarrierConfigResQ100 \
     DialerResQ100 \
     SettingsResQ100 \
+    Q100ScreenMode \
     netutils-wrapper-1.0 \
     com.android.nfc_extras \
     Tag \
@@ -67,7 +68,8 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/init/skip_mount.cfg:$(TARGET_COPY_OUT_SYSTEM_EXT)/etc/init/config/skip_mount.cfg \
     $(LOCAL_PATH)/configs/permissions/unavailable_features_q100.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/unavailable_features_q100.xml \
     $(LOCAL_PATH)/configs/permissions/unavailable_features_q100.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/unavailable_features_q100.xml \
-    $(LOCAL_PATH)/configs/permissions/privapp-permissions-q100.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-q100.xml
+    $(LOCAL_PATH)/configs/permissions/privapp-permissions-q100.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-q100.xml \
+    $(LOCAL_PATH)/configs/display/display_settings.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/display_settings.xml
 
 # Complete Lineage Recovery modules for vendor_boot
 PRODUCT_PACKAGES += \

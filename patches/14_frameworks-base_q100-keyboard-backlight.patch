@@ -1,0 +1,134 @@
+diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
+index e08fa53b..912ef9de 100644
+--- a/services/core/java/com/android/server/power/PowerManagerService.java
++++ b/services/core/java/com/android/server/power/PowerManagerService.java
+@@ -1588,7 +1588,7 @@ public final class PowerManagerService extends SystemService
+                 UserHandle.USER_CURRENT);
+         mButtonLightOnKeypressOnly = LineageSettings.System.getIntForUser(resolver,
+                 LineageSettings.System.BUTTON_BACKLIGHT_ONLY_WHEN_PRESSED,
+-                0, UserHandle.USER_CURRENT) == 1;
++                1, UserHandle.USER_CURRENT) == 1;
+         mKeyboardBrightness = LineageSettings.Secure.getFloatForUser(resolver,
+                 LineageSettings.Secure.KEYBOARD_BRIGHTNESS, mKeyboardBrightnessDefault,
+                 UserHandle.USER_CURRENT);
+@@ -2138,12 +2138,19 @@ public final class PowerManagerService extends SystemService
+                     return true;
+                 }
+             } else {
++                final boolean isButtonLightEvent = (event == PowerManager.USER_ACTIVITY_EVENT_BUTTON)
++                        && ((flags & PowerManager.USER_ACTIVITY_FLAG_NO_BUTTON_LIGHTS) == 0);
++                boolean buttonLightUpdated = false;
++                if (isButtonLightEvent
++                        && eventTime > powerGroup.getLastButtonActivityTimeLocked()) {
++                    powerGroup.setButtonPressedLocked(true);
++                    powerGroup.setLastButtonActivityTimeLocked(eventTime);
++                    mDirty |= DIRTY_USER_ACTIVITY;
++                    buttonLightUpdated = true;
++                }
+                 if (eventTime > powerGroup.getLastUserActivityTimeLocked()) {
+-                    powerGroup.setButtonPressedLocked(
+-                            event == PowerManager.USER_ACTIVITY_EVENT_BUTTON);
+-                    if (eventTime == powerGroup.getLastWakeTimeLocked() ||
+-                            (mButtonLightOnKeypressOnly && powerGroup.getButtonPressedLocked() &&
+-                            (flags & PowerManager.USER_ACTIVITY_FLAG_NO_BUTTON_LIGHTS) == 0)) {
++                    if (!mButtonLightOnKeypressOnly
++                            && eventTime == powerGroup.getLastWakeTimeLocked()) {
+                         powerGroup.setButtonPressedLocked(true);
+                         powerGroup.setLastButtonActivityTimeLocked(eventTime);
+                     }
+@@ -2154,6 +2161,12 @@ public final class PowerManagerService extends SystemService
+                     }
+                     return true;
+                 }
++                if (buttonLightUpdated) {
++                    if (event == PowerManager.USER_ACTIVITY_EVENT_BUTTON) {
++                        mDirty |= DIRTY_QUIESCENT;
++                    }
++                    return true;
++                }
+             }
+         } finally {
+             Trace.traceEnd(Trace.TRACE_TAG_POWER);
+@@ -2976,27 +2989,28 @@ public final class PowerManagerService extends SystemService
+                                     powerGroup.setLastButtonActivityTimeLocked(
+                                             lastUserActivityTime);
+                                 }
+-                                final long lastButtonActivityTimeout = mButtonTimeout +
++                                final long lastButtonActivityTime =
+                                         powerGroup.getLastButtonActivityTimeLocked();
+-
+-                                if (mButtonTimeout != 0 && now > lastButtonActivityTimeout) {
++                                final long lastButtonActivityTimeout =
++                                        lastButtonActivityTime + mButtonTimeout;
++                                final boolean hasActiveButtonWindow = lastButtonActivityTime > 0
++                                        && lastButtonActivityTime >= powerGroup.getLastWakeTimeLocked()
++                                        && (mButtonTimeout == 0 || now < lastButtonActivityTimeout);
++
++                                if (!hasActiveButtonWindow
++                                        || buttonBrightness == BRIGHTNESS_OFF_FLOAT
++                                        || mProximityPositive) {
+                                     mButtonsLight.setBrightness(BRIGHTNESS_OFF_FLOAT);
+                                     powerGroup.setButtonOnLocked(false);
+-                                } else {
+-                                    if (!mProximityPositive && (!mButtonLightOnKeypressOnly ||
+-                                            powerGroup.getButtonPressedLocked())) {
+-                                        mButtonsLight.setBrightness(buttonBrightness);
+-                                        powerGroup.setButtonPressedLocked(false);
+-                                        if (buttonBrightness != BRIGHTNESS_OFF_FLOAT &&
+-                                                mButtonTimeout != 0) {
+-                                            powerGroup.setButtonOnLocked(true);
+-                                            if (now + mButtonTimeout < nextTimeout) {
+-                                                groupNextTimeout = now + mButtonTimeout;
+-                                            }
+-                                        }
+-                                    } else if (mButtonLightOnKeypressOnly &&
+-                                            lastButtonActivityTimeout < nextTimeout &&
+-                                            powerGroup.getButtonOnLocked()) {
++                                    powerGroup.setButtonPressedLocked(false);
++                                } else if (!mButtonLightOnKeypressOnly
++                                        || powerGroup.getButtonPressedLocked()
++                                        || powerGroup.getButtonOnLocked()) {
++                                    mButtonsLight.setBrightness(buttonBrightness);
++                                    powerGroup.setButtonPressedLocked(false);
++                                    powerGroup.setButtonOnLocked(true);
++                                    if (mButtonTimeout != 0
++                                            && lastButtonActivityTimeout < groupNextTimeout) {
+                                         groupNextTimeout = lastButtonActivityTimeout;
+                                     }
+                                 }
+@@ -3089,11 +3103,21 @@ public final class PowerManagerService extends SystemService
+ 
+                 hasUserActivitySummary |= groupUserActivitySummary != 0;
+ 
++                if (wakefulness != WAKEFULNESS_AWAKE && mButtonsLight != null) {
++                    mButtonsLight.setBrightness(BRIGHTNESS_OFF_FLOAT);
++                    powerGroup.setButtonOnLocked(false);
++                    powerGroup.setButtonPressedLocked(false);
++                }
++
+                 if (nextTimeout == -1) {
+                     nextTimeout = groupNextTimeout;
+                 } else if (groupNextTimeout != -1) {
+                     nextTimeout = Math.min(nextTimeout, groupNextTimeout);
+                 }
++            } else if (mButtonsLight != null) {
++                mButtonsLight.setBrightness(BRIGHTNESS_OFF_FLOAT);
++                powerGroup.setButtonOnLocked(false);
++                powerGroup.setButtonPressedLocked(false);
+             }
+ 
+             powerGroup.setUserActivitySummaryLocked(groupUserActivitySummary);
+diff --git a/services/core/jni/com_android_server_power_PowerManagerService.cpp b/services/core/jni/com_android_server_power_PowerManagerService.cpp
+index 0f19c1fd..87c514df 100644
+--- a/services/core/jni/com_android_server_power_PowerManagerService.cpp
++++ b/services/core/jni/com_android_server_power_PowerManagerService.cpp
+@@ -130,7 +130,8 @@ void android_server_PowerManagerService_userActivity(nsecs_t eventTime, int32_t
+         JNIEnv* env = AndroidRuntime::getJNIEnv();
+ 
+         int flags = 0;
+-        if (keyCode == AKEYCODE_VOLUME_UP || keyCode == AKEYCODE_VOLUME_DOWN) {
++        if (keyCode == AKEYCODE_VOLUME_UP || keyCode == AKEYCODE_VOLUME_DOWN
++                || keyCode == AKEYCODE_POWER || keyCode == AKEYCODE_ASSIST) {
+             flags |= USER_ACTIVITY_FLAG_NO_BUTTON_LIGHTS;
+         }
+ 

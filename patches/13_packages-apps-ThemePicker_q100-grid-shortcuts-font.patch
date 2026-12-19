@@ -1,0 +1,311 @@
+diff --git a/res/layout-land/fragment_grid_picker.xml b/res/layout-land/fragment_grid_picker.xml
+index 0fd52c8..936c7f7 100644
+--- a/res/layout-land/fragment_grid_picker.xml
++++ b/res/layout-land/fragment_grid_picker.xml
+@@ -16,10 +16,10 @@
+ -->
+ <LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:layout_width="match_parent"
+-    android:layout_height="match_parent" xmlns:app="http://schemas.android.com/apk/res-auto"
+-    android:orientation="vertical"
+-    android:background="?android:colorPrimary">
++    android:layout_height="match_parent"
++    android:orientation="vertical">
+     <include layout="@layout/section_header"/>
+ 
+     <FrameLayout
+@@ -34,31 +34,30 @@
+             <FrameLayout
+                 android:id="@+id/preview_card_container"
+                 android:layout_width="0dp"
+-                android:layout_height="match_parent"
+-                android:background="?android:colorSecondary"
++                android:layout_height="0dp"
+                 android:clipToPadding="false"
+-                android:paddingBottom="@dimen/preview_content_padding_bottom"
+-                android:paddingTop="@dimen/preview_content_padding_top"
+-                app:layout_constraintHorizontal_weight="1"
+-                app:layout_constraintLeft_toLeftOf="parent"
+-                app:layout_constraintRight_toLeftOf="@+id/options_section">
+-                <include layout="@layout/grid_preview_card"/>
+-            </FrameLayout>
+-
+-            <FrameLayout
+-                android:id="@+id/options_section"
+-                android:layout_width="0dp"
+-                android:layout_height="match_parent"
+-                android:paddingVertical="10dp"
+-                app:layout_constraintHorizontal_weight="1"
+-                app:layout_constraintLeft_toRightOf="@+id/preview_card_container"
+-                app:layout_constraintRight_toRightOf="parent">
++                android:paddingTop="8dp"
++                android:paddingBottom="8dp"
++                app:layout_constrainedHeight="true"
++                app:layout_constraintBottom_toTopOf="@+id/options_container"
++                app:layout_constraintEnd_toEndOf="parent"
++                app:layout_constraintStart_toStartOf="parent"
++                app:layout_constraintTop_toTopOf="parent"
++                app:layout_constraintVertical_bias="@dimen/preview_card_vertical_bias">
+ 
+-                <androidx.recyclerview.widget.RecyclerView
+-                    android:id="@+id/options_container"
+-                    android:layout_width="match_parent"
+-                    android:layout_height="match_parent"/>
++                <include layout="@layout/grid_preview_card" />
+             </FrameLayout>
++
++            <androidx.recyclerview.widget.RecyclerView
++                android:id="@+id/options_container"
++                android:layout_width="match_parent"
++                android:layout_height="@dimen/options_container_height"
++                android:layout_marginBottom="16dp"
++                android:paddingHorizontal="@dimen/grid_options_container_horizontal_margin"
++                android:clipToPadding="false"
++                app:layout_constraintBottom_toBottomOf="parent"
++                app:layout_constraintEnd_toEndOf="parent"
++                app:layout_constraintStart_toStartOf="parent" />
+         </androidx.constraintlayout.widget.ConstraintLayout>
+ 
+         <androidx.core.widget.ContentLoadingProgressBar
+@@ -66,10 +65,9 @@
+             style="@android:style/Widget.DeviceDefault.ProgressBar"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="200dp"
++            android:layout_marginTop="160dp"
+             android:layout_gravity="center_horizontal|top"
+             android:indeterminate="true"/>
+-
+         <FrameLayout
+             android:id="@+id/error_section"
+             android:layout_width="match_parent"
+diff --git a/res/layout/fragment_lock_screen_quick_affordances.xml b/res/layout/fragment_lock_screen_quick_affordances.xml
+index 36d1697..0b7842b 100644
+--- a/res/layout/fragment_lock_screen_quick_affordances.xml
++++ b/res/layout/fragment_lock_screen_quick_affordances.xml
+@@ -34,8 +34,8 @@
+         android:layout_width="match_parent"
+         android:layout_height="0dp"
+         android:layout_weight="1"
+-        android:paddingTop="20dp"
+-        android:paddingBottom="40dp">
++        android:paddingTop="8dp"
++        android:paddingBottom="10dp">
+ 
+         <include
+             android:id="@+id/preview"
+@@ -51,10 +51,10 @@
+         android:layout_height="wrap_content"
+         android:orientation="vertical"
+         android:layout_marginHorizontal="24dp"
+-        android:layout_marginBottom="28dp"
++        android:layout_marginBottom="12dp"
+         android:background="@drawable/picker_fragment_background"
+-        android:paddingTop="22dp"
+-        android:paddingBottom="62dp"
++        android:paddingTop="12dp"
++        android:paddingBottom="16dp"
+         android:clipChildren="false">
+ 
+         <FrameLayout
+@@ -89,7 +89,7 @@
+ 
+         <View
+             android:layout_width="0dp"
+-            android:layout_height="22dp" />
++            android:layout_height="10dp" />
+ 
+         <FrameLayout
+             android:layout_width="match_parent"
+@@ -98,11 +98,12 @@
+ 
+             <androidx.recyclerview.widget.RecyclerView
+                 android:id="@id/affordances"
+-                android:layout_width="wrap_content"
++                android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+                 android:layout_gravity="center_horizontal"
+                 android:clipToPadding="false"
+-                android:paddingHorizontal="16dp"
++                android:paddingHorizontal="20dp"
++                android:overScrollMode="never"
+                 android:clipChildren="false" />
+ 
+             <!--
+diff --git a/res/layout/keyguard_quick_affordance.xml b/res/layout/keyguard_quick_affordance.xml
+index 1e5c339..b08be98 100644
+--- a/res/layout/keyguard_quick_affordance.xml
++++ b/res/layout/keyguard_quick_affordance.xml
+@@ -19,15 +19,17 @@
+ <LinearLayout
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:tools="http://schemas.android.com/tools"
+-    android:layout_width="@dimen/option_item_size"
++    android:layout_width="match_parent"
+     android:layout_height="wrap_content"
++    android:paddingVertical="4dp"
++    android:paddingHorizontal="4dp"
+     android:orientation="vertical"
+     android:gravity="center_horizontal"
+     android:clipChildren="false">
+ 
+     <FrameLayout
+-        android:layout_width="@dimen/option_item_size"
+-        android:layout_height="@dimen/option_item_size"
++        android:layout_width="54dp"
++        android:layout_height="54dp"
+         android:clipChildren="false">
+ 
+         <ImageView
+@@ -56,16 +58,18 @@
+ 
+     <View
+         android:layout_width="0dp"
+-        android:layout_height="8dp" />
++        android:layout_height="4dp" />
+ 
+     <TextView
+         android:id="@id/text"
+-        android:layout_width="wrap_content"
++        android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:textColor="@color/text_color_primary"
+-        android:singleLine="true"
++        android:textSize="11sp"
++        android:gravity="center"
++        android:maxLines="2"
+         android:ellipsize="end"
+-        android:text="Placeholder for stable size calculation, please do not remove."
++        android:text="Placeholder"
+         tools:ignore="HardcodedText" />
+ 
+ </LinearLayout>
+diff --git a/res/layout/theme_font_option.xml b/res/layout/theme_font_option.xml
+index 583ddde..30010d0 100644
+--- a/res/layout/theme_font_option.xml
++++ b/res/layout/theme_font_option.xml
+@@ -42,13 +42,12 @@
+     <TextView
+         android:id="@+id/option_label"
+         android:layout_width="@dimen/option_label_width"
+-        android:layout_height="24dp"
++        android:layout_height="wrap_content"
++        android:minHeight="24dp"
+         android:layout_gravity="center_horizontal"
+         android:layout_marginTop="@dimen/theme_option_label_margin"
+         android:gravity="center"
+         android:textAppearance="@style/OptionTitleTextAppearance"
+-        android:singleLine="true"
+-        android:scrollHorizontally="true"
+-        android:ellipsize="marquee"
+-        android:marqueeRepeatLimit="marquee_forever"/>
++        android:maxLines="2"
++        android:ellipsize="end"/>
+ </LinearLayout>
+diff --git a/src/com/android/customization/picker/grid/GridFragment.java b/src/com/android/customization/picker/grid/GridFragment.java
+index 4de1dab..be2b37d 100644
+--- a/src/com/android/customization/picker/grid/GridFragment.java
++++ b/src/com/android/customization/picker/grid/GridFragment.java
+@@ -19,6 +19,7 @@ import static com.android.wallpaper.widget.BottomActionBar.BottomAction.APPLY_TE
+ 
+ import android.content.Context;
+ import android.graphics.Point;
++import android.graphics.Rect;
+ import android.os.Bundle;
+ import android.util.Log;
+ import android.view.LayoutInflater;
+@@ -57,6 +58,7 @@ import com.android.wallpaper.widget.BottomActionBar;
+ 
+ import com.bumptech.glide.Glide;
+ 
++import java.util.Collections;
+ import java.util.List;
+ import java.util.Locale;
+ 
+@@ -117,6 +119,9 @@ public class GridFragment extends AppbarFragment {
+         setUpToolbar(view);
+         mContent = view.findViewById(R.id.content_section);
+         mOptionsContainer = view.findViewById(R.id.options_container);
++        mOptionsContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
++                v.setSystemGestureExclusionRects(
++                        Collections.singletonList(new Rect(0, 0, r - l, b - t))));
+         AccessibilityManager accessibilityManager =
+                 (AccessibilityManager) getContext().getSystemService(Context.ACCESSIBILITY_SERVICE);
+         if (accessibilityManager.isEnabled()) {
+@@ -228,8 +233,13 @@ public class GridFragment extends AppbarFragment {
+                                 ? previouslySelectedOption
+                                 : getActiveOption(options));
+ 
+-                mOptionsController.setSelectedOption(mGridOptionViewModel.getSelectedOption());
+-                onOptionSelected(mGridOptionViewModel.getSelectedOption());
++                GridOption activeOption = mGridOptionViewModel.getSelectedOption();
++                mOptionsController.setSelectedOption(activeOption);
++                int activeIdx = options.indexOf(activeOption);
++                if (activeIdx >= 0) {
++                    mOptionsContainer.post(() -> mOptionsContainer.scrollToPosition(activeIdx));
++                }
++                onOptionSelected(activeOption);
+                 restoreBottomActionBarVisibility();
+ 
+                 mOptionsController.addListener(selectedOption -> {
+diff --git a/src/com/android/customization/picker/quickaffordance/ui/binder/KeyguardQuickAffordancePickerBinder.kt b/src/com/android/customization/picker/quickaffordance/ui/binder/KeyguardQuickAffordancePickerBinder.kt
+index 4395f5e..5b1dcd2 100644
+--- a/src/com/android/customization/picker/quickaffordance/ui/binder/KeyguardQuickAffordancePickerBinder.kt
++++ b/src/com/android/customization/picker/quickaffordance/ui/binder/KeyguardQuickAffordancePickerBinder.kt
+@@ -19,12 +19,14 @@ package com.android.customization.picker.quickaffordance.ui.binder
+ 
+ import android.app.Dialog
+ import android.content.Context
++import android.graphics.Rect
+ import android.view.View
+ import android.widget.ImageView
+ import androidx.lifecycle.Lifecycle
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.lifecycleScope
+ import androidx.lifecycle.repeatOnLifecycle
++import androidx.recyclerview.widget.GridLayoutManager
+ import androidx.recyclerview.widget.LinearLayoutManager
+ import androidx.recyclerview.widget.RecyclerView
+ import com.android.customization.picker.common.ui.view.ItemSpacing
+@@ -71,9 +73,17 @@ object KeyguardQuickAffordancePickerBinder {
+                 }
+             )
+         affordancesView.adapter = affordancesAdapter
+-        affordancesView.layoutManager =
+-            LinearLayoutManager(view.context, RecyclerView.HORIZONTAL, false)
+-        affordancesView.addItemDecoration(ItemSpacing(ItemSpacing.ITEM_SPACING_DP))
++        affordancesView.layoutManager = GridLayoutManager(view.context, 4)
++        val applyGestureExclusion: (View) -> Unit = { target ->
++            target.addOnLayoutChangeListener { v, l, t, r, b, _, _, _, _ ->
++                v.systemGestureExclusionRects = listOf(Rect(0, 0, r - l, b - t))
++            }
++        }
++        applyGestureExclusion(affordancesView)
++        (affordancesView.parent as? View)?.let { parentFrame ->
++            applyGestureExclusion(parentFrame)
++            (parentFrame.parent as? View)?.let { cardView -> applyGestureExclusion(cardView) }
++        }
+ 
+         var dialog: Dialog? = null
+ 
+diff --git a/src/com/android/customization/picker/quickaffordance/ui/viewmodel/KeyguardQuickAffordancePickerViewModel.kt b/src/com/android/customization/picker/quickaffordance/ui/viewmodel/KeyguardQuickAffordancePickerViewModel.kt
+index 14b6acc..b693c03 100644
+--- a/src/com/android/customization/picker/quickaffordance/ui/viewmodel/KeyguardQuickAffordancePickerViewModel.kt
++++ b/src/com/android/customization/picker/quickaffordance/ui/viewmodel/KeyguardQuickAffordancePickerViewModel.kt
+@@ -250,7 +250,13 @@ private constructor(
+                                             }
+                                         }
+                                     } else {
+-                                        null
++                                        {
++                                            viewModelScope.launch {
++                                                quickAffordanceInteractor.unselectAll(
++                                                    selectedSlotId
++                                                )
++                                            }
++                                        }
+                                     }
+                                 }
+                             } else {

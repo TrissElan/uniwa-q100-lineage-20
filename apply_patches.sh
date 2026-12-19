@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PATCH_DIR="${SCRIPT_DIR}/patches"
+LINEAGE_ROOT="${1:-$(pwd)}"
+
+if [ ! -d "${LINEAGE_ROOT}" ]; then
+  echo "[ERROR] LineageOS 루트 디렉터리가 존재하지 않습니다: ${LINEAGE_ROOT}" >&2
+  exit 1
+fi
+
+PATCH_ENTRIES=(
+  "lineage-sdk|01-lineage-sdk-home-key-action.patch"
+  "frameworks/base|02-frameworks-base-home-key-action.patch"
+  "packages/apps/LineageParts|03-LineageParts-home-key-action.patch"
+  "build/soong|04-build-soong-mtk-boot-jars.patch"
+  "hardware/mediatek|05_hardware-mediatek_bootctrl-no-kernel-src.patch"
+  "frameworks/native|06_frameworks-native_hyn2-ts-pad-flag.patch"
+  "frameworks/base|07_frameworks-base_hyn2-ts-pad-scroll-only.patch"
+  "packages/apps/Trebuchet|08_packages-apps-Trebuchet_q100-portrait-home.patch"
+  "frameworks/base|09_frameworks-base_q100-hide-carrier-label.patch"
+  "packages/apps/Dialer|10_packages-apps-Dialer_q100-landscape-layout.patch"
+  "frameworks/base|11_frameworks-base_q100-hide-builtin-kbd-notification.patch"
+  "frameworks/base|12_frameworks-base_q100-ui-sym-vpn-power.patch"
+  "packages/apps/ThemePicker|13_packages-apps-ThemePicker_q100-grid-shortcuts-font.patch"
+  "frameworks/base|14_frameworks-base_q100-keyboard-backlight.patch"
+  "frameworks/base|15_frameworks-base_q100-hide-lockscreen-icon.patch"
+  "frameworks/av|16_frameworks-av_q100-camera-sensor-orientation.patch"
+)
+
+# 사전 경로 확인
+for entry in "${PATCH_ENTRIES[@]}"; do
+  repo_rel="${entry%%|*}"
+  patch_file="${PATCH_DIR}/${entry##*|}"
+  repo_dir="${LINEAGE_ROOT}/${repo_rel}"
+  if [ ! -f "${patch_file}" ]; then
+    echo "[ERROR] 패치 파일이 없습니다: ${patch_file}" >&2
+    exit 1
+  fi
+  if [ ! -d "${repo_dir}" ]; then
+    echo "[ERROR] 대상 저장소가 없습니다: ${repo_dir}" >&2
+    exit 1
+  fi
+done
+
+applied=0
+skipped=0
+
+for entry in "${PATCH_ENTRIES[@]}"; do
+  repo_rel="${entry%%|*}"
+  patch_name="${entry##*|}"
+  patch_file="${PATCH_DIR}/${patch_name}"
+  repo_dir="${LINEAGE_ROOT}/${repo_rel}"
+
+  if git -C "${repo_dir}" apply --reverse --check "${patch_file}" >/dev/null 2>&1; then
+    echo "[SKIP] 이미 적용됨: ${patch_name} -> ${repo_rel}"
+    skipped=$((skipped + 1))
+    continue
+  fi
+
+  echo "[APPLY] ${patch_name} -> ${repo_rel}"
+  git -C "${repo_dir}" apply --check "${patch_file}"
+  git -C "${repo_dir}" apply "${patch_file}"
+  applied=$((applied + 1))
+done
+
+echo "[DONE] 패치 적용 완료 (적용: ${applied}, 건너뜀: ${skipped}, 전체: ${#PATCH_ENTRIES[@]})"

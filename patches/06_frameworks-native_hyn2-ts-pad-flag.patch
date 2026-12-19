@@ -1,0 +1,14 @@
+diff --git a/services/inputflinger/reader/mapper/TouchInputMapper.cpp b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+index 5a70167..1a62638 100644
+--- a/services/inputflinger/reader/mapper/TouchInputMapper.cpp
++++ b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+@@ -3729,6 +3729,9 @@ void TouchInputMapper::dispatchMotion(nsecs_t when, nsecs_t readTime, uint32_t p
+     std::vector<TouchVideoFrame> frames = getDeviceContext().getVideoFrames();
+     std::for_each(frames.begin(), frames.end(),
+                   [this](TouchVideoFrame& frame) { frame.rotate(this->mInputDeviceOrientation); });
++    if (getDeviceName().find("hyn2_ts_pad") != std::string::npos) {
++        flags |= 0x00010000;
++    }
+     NotifyMotionArgs args(getContext()->getNextId(), when, readTime, deviceId, source, displayId,
+                           policyFlags, action, actionButton, flags, metaState, buttonState,
+                           MotionClassification::NONE, edgeFlags, pointerCount, pointerProperties,

@@ -1,0 +1,15 @@
+diff --git a/scripts/check_boot_jars/package_allowed_list.txt b/scripts/check_boot_jars/package_allowed_list.txt
+index 604cf9c..fe43369 100644
+--- a/scripts/check_boot_jars/package_allowed_list.txt
++++ b/scripts/check_boot_jars/package_allowed_list.txt
+@@ -272,3 +272,10 @@ qcom.fmradio
+ ###################################################
+ # IFAA Manager used for Alipay and/or WeChat payment
+ org\.ifaa\.android\.manager.*
++
++com\.mediatek
++com\.mediatek\..*
++mediatek\..*
++vendor\.mediatek\..*
++
++vendor\.mediatek

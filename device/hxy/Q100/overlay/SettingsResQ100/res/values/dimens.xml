@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="avatar_length">0dp</dimen>
+    <dimen name="avatar_margin_top">8dp</dimen>
+    <dimen name="homepage_title_margin_bottom">4dp</dimen>
+    <dimen name="search_bar_margin">8dp</dimen>
+    <dimen name="settingslib_toolbar_layout_height">120dp</dimen>
+    <dimen name="settingslib_scrim_visible_height_trigger">90dp</dimen>
+</resources>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ime_panel_bg">@android:color/system_neutral1_50</color>
+    <color name="ime_key_bg">@android:color/system_neutral1_0</color>
+    <color name="ime_key_ripple">@android:color/system_accent1_100</color>
+    <color name="ime_key_text">@android:color/system_neutral1_900</color>
+    <color name="ime_chip_accent_bg">@android:color/system_accent1_100</color>
+    <color name="ime_chip_accent_text">@android:color/system_accent1_800</color>
+    <color name="ime_chip_mod_bg">@android:color/system_accent3_100</color>
+    <color name="ime_chip_mod_text">@android:color/system_accent3_800</color>
+</resources>

@@ -1,0 +1,13 @@
+diff --git a/services/core/java/com/android/server/input/InputManagerService.java b/services/core/java/com/android/server/input/InputManagerService.java
+index b7adf385..dcd6a16a 100644
+--- a/services/core/java/com/android/server/input/InputManagerService.java
++++ b/services/core/java/com/android/server/input/InputManagerService.java
+@@ -1104,7 +1104,7 @@ public class InputManagerService extends IInputManager.Stub
+                                 inputDevice.getIdentifier(), layout);
+                     }
+                 }
+-                if (layout == null) {
++                if (layout == null && inputDevice.isExternal()) {
+                     keyboardsMissingLayout.add(inputDevice);
+                 }
+             }

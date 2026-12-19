@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Hardware keys: 2 (Back) + 8 (Assist / side custom key) + 16 (App switch) + 64 (Volume) = 90 -->
+    <integer name="config_deviceHardwareKeys">90</integer>
+
+    <!-- Volume keys (64) + Side/Assist custom key (8, gpio-key,wakeup=1) = 72 -->
+    <integer name="config_deviceHardwareWakeKeys">72</integer>
+
+    <!-- Default Back button long-press action: Go to Home screen (Action.HOME = 11) -->
+    <integer name="config_longPressOnBackBehavior">11</integer>
+
+    <!-- Physical keyboard backlight (/sys/class/leds/button-backlight, gpio-leds on/off) -->
+    <integer name="config_deviceSupportsButtonBrightnessControl">1</integer>
+</resources>

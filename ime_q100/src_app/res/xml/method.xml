@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<input-method xmlns:android="http://schemas.android.com/apk/res/android"
+    android:settingsActivity="com.q100.physicalime.ImeSettingsActivity"
+    android:supportsSwitchingToNextInputMethod="false">
+
+    <subtype
+        android:icon="@drawable/ic_status_ko"
+        android:imeSubtypeLocale="ko_KR"
+        android:imeSubtypeMode="keyboard"
+        android:label="@string/subtype_ko_en" />
+</input-method>

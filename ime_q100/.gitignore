@@ -1,0 +1,38 @@
+# 로컬 환경 설정 및 Gradle/빌드 캐시
+local.properties
+.gradle/
+build/
+*/build/
+out/*
+!out/Q100PhysicalIme.apk
+.cxx/
+.externalNativeBuild/
+
+# 빌드 산출물
+*.apk
+!out/Q100PhysicalIme.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# 서명 키스토어 및 개인키
+*.jks
+*.keystore
+*.pk8
+*.pem
+*.p12
+*.pfx
+*.key
+
+# IDE 및 OS 임시 파일
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.tmp
+*.bak
+*.log

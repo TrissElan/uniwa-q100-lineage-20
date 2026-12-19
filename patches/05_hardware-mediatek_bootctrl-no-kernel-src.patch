@@ -1,0 +1,22 @@
+diff --git a/bootctrl/Android.bp b/bootctrl/Android.bp
+index d53baa6..e9644bd 100644
+--- a/bootctrl/Android.bp
++++ b/bootctrl/Android.bp
+@@ -27,7 +27,6 @@ cc_library_shared {
+     srcs: ["BootControl.cpp", "boot_region_control.cpp"],
+     cppflags: ["-Wno-unused-variable"],
+     cflags: ["-Wno-unused-variable"],
+-    header_libs: ["generated_kernel_headers"],
+ 
+     shared_libs: [
+         "liblog",
+diff --git a/libmtk_bsg/Android.bp b/libmtk_bsg/Android.bp
+index d6b752b..43e8ae5 100644
+--- a/libmtk_bsg/Android.bp
++++ b/libmtk_bsg/Android.bp
+@@ -10,5 +10,4 @@ cc_library_shared {
+     recovery_available: true,
+     srcs: ["*.c"],
+ 
+-    header_libs: ["generated_kernel_headers"],
+ }

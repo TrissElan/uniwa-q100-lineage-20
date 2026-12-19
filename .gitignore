@@ -1,0 +1,39 @@
+# 빌드 산출물 및 이미지
+/out/
+*.img
+!device/hxy/Q100/prebuilt/dtb.img
+*.zip
+*.tar
+*.tar.gz
+*.tar.xz
+*.tar.zst
+*.zst
+
+# 개인 서명키 및 인증서
+.android-certs/
+signing_keys/
+*.pk8
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
+*releasekey*
+*apex_payload*.pem
+*.x509.pem
+
+# 로컬 캐시·가상환경·IDE·OS 임시 파일
+.ccache/
+.venv/
+__pycache__/
+*.pyc
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+*.tmp
+*.bak
+*.log

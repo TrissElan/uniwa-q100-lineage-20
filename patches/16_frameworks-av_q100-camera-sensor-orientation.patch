@@ -1,0 +1,35 @@
+diff --git a/services/camera/libcameraservice/common/hidl/HidlProviderInfo.cpp b/services/camera/libcameraservice/common/hidl/HidlProviderInfo.cpp
+index 630090b..72a714d 100644
+--- a/services/camera/libcameraservice/common/hidl/HidlProviderInfo.cpp
++++ b/services/camera/libcameraservice/common/hidl/HidlProviderInfo.cpp
+@@ -594,6 +594,14 @@ HidlProviderInfo::HidlDeviceInfo3::HidlDeviceInfo3(
+         return;
+     }
+ 
++    camera_metadata_entry facingEntry = mCameraCharacteristics.find(ANDROID_LENS_FACING);
++    if (facingEntry.count == 1 &&
++            (facingEntry.data.u8[0] == ANDROID_LENS_FACING_BACK ||
++             facingEntry.data.u8[0] == ANDROID_LENS_FACING_FRONT)) {
++        int32_t fixedOrientation = 0;
++        mCameraCharacteristics.update(ANDROID_SENSOR_ORIENTATION, &fixedOrientation, 1);
++    }
++
+     if (mCameraCharacteristics.exists(ANDROID_INFO_DEVICE_STATE_ORIENTATIONS)) {
+         const auto &stateMap = mCameraCharacteristics.find(ANDROID_INFO_DEVICE_STATE_ORIENTATIONS);
+         if ((stateMap.count > 0) && ((stateMap.count % 2) == 0)) {
+@@ -726,6 +734,15 @@ HidlProviderInfo::HidlDeviceInfo3::HidlDeviceInfo3(
+                     if (res == OK || res == CAMERA_METADATA_VALIDATION_SHIFTED) {
+                         set_camera_metadata_vendor_id(buffer, mProviderTagid);
+                         mPhysicalCameraCharacteristics[id] = buffer;
++                        camera_metadata_entry physFacing =
++                                mPhysicalCameraCharacteristics[id].find(ANDROID_LENS_FACING);
++                        if (physFacing.count == 1 &&
++                                (physFacing.data.u8[0] == ANDROID_LENS_FACING_BACK ||
++                                 physFacing.data.u8[0] == ANDROID_LENS_FACING_FRONT)) {
++                            int32_t fixedOrientation = 0;
++                            mPhysicalCameraCharacteristics[id].update(
++                                    ANDROID_SENSOR_ORIENTATION, &fixedOrientation, 1);
++                        }
+                     } else {
+                         ALOGE("%s: Malformed camera metadata received from HAL", __FUNCTION__);
+                         status = Status::INTERNAL_ERROR;

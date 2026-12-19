@@ -1,0 +1,73 @@
+diff --git a/packages/SystemUI/src/com/android/keyguard/LockIconViewController.java b/packages/SystemUI/src/com/android/keyguard/LockIconViewController.java
+index 0887b220..33fc8f4c 100644
+--- a/packages/SystemUI/src/com/android/keyguard/LockIconViewController.java
++++ b/packages/SystemUI/src/com/android/keyguard/LockIconViewController.java
+@@ -277,7 +277,7 @@ public class LockIconViewController extends ViewController<LockIconView> impleme
+     }
+ 
+     public float getTop() {
+-        return mView.getLocationTop();
++        return 0f;
+     }
+ 
+     public float getBottom() {
+@@ -289,52 +289,13 @@ public class LockIconViewController extends ViewController<LockIconView> impleme
+             mCancelDelayedUpdateVisibilityRunnable.run();
+             mCancelDelayedUpdateVisibilityRunnable = null;
+         }
+-
+-        if (!mIsKeyguardShowing && !mIsDozing) {
+-            mView.setVisibility(View.INVISIBLE);
+-            return;
+-        }
+-
+-        boolean wasShowingFpIcon = mUdfpsEnrolled && !mShowUnlockIcon && !mShowLockIcon
+-                && !mShowAodUnlockedIcon && !mShowAodLockIcon;
+-        mShowLockIcon = !mCanDismissLockScreen && !mUserUnlockedWithBiometric && isLockScreen()
+-                && (!mUdfpsEnrolled || !mRunningFPS);
+-        mShowUnlockIcon = (mCanDismissLockScreen || mUserUnlockedWithBiometric) && isLockScreen();
+-        mShowAodUnlockedIcon = mIsDozing && mUdfpsEnrolled && !mRunningFPS && mCanDismissLockScreen;
+-        mShowAodLockIcon = mIsDozing && mUdfpsEnrolled && !mRunningFPS && !mCanDismissLockScreen;
+-
+-        final CharSequence prevContentDescription = mView.getContentDescription();
+-        if (mShowLockIcon) {
+-            mView.updateIcon(ICON_LOCK, false);
+-            mView.setContentDescription(mLockedLabel);
+-            mView.setVisibility(View.VISIBLE);
+-        } else if (mShowUnlockIcon) {
+-            if (wasShowingFpIcon) {
+-                // fp icon was shown by UdfpsView, and now we still want to animate the transition
+-                // in this drawable
+-                mView.updateIcon(ICON_FINGERPRINT, false);
+-            }
+-            mView.updateIcon(ICON_UNLOCK, false);
+-            mView.setContentDescription(mUnlockedLabel);
+-            mView.setVisibility(View.VISIBLE);
+-        } else if (mShowAodUnlockedIcon) {
+-            mView.updateIcon(ICON_UNLOCK, true);
+-            mView.setContentDescription(mUnlockedLabel);
+-            mView.setVisibility(View.VISIBLE);
+-        } else if (mShowAodLockIcon) {
+-            mView.updateIcon(ICON_LOCK, true);
+-            mView.setContentDescription(mLockedLabel);
+-            mView.setVisibility(View.VISIBLE);
+-        } else {
+-            mView.clearIcon();
+-            mView.setVisibility(View.INVISIBLE);
+-            mView.setContentDescription(null);
+-        }
+-
+-        if (!Objects.equals(prevContentDescription, mView.getContentDescription())
+-                && mView.getContentDescription() != null) {
+-            mView.announceForAccessibility(mView.getContentDescription());
+-        }
++        mShowLockIcon = false;
++        mShowUnlockIcon = false;
++        mShowAodUnlockedIcon = false;
++        mShowAodLockIcon = false;
++        mView.clearIcon();
++        mView.setVisibility(View.INVISIBLE);
++        mView.setContentDescription(null);
+     }
+ 
+     private final View.AccessibilityDelegate mAccessibilityDelegate =

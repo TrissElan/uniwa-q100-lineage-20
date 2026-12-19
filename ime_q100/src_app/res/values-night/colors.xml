@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ime_panel_bg">#1A1C1E</color>
+    <color name="ime_key_bg">#2A2D32</color>
+    <color name="ime_key_ripple">#3E4756</color>
+    <color name="ime_key_text">#F1F5F9</color>
+    <color name="ime_chip_accent_bg">#004A77</color>
+    <color name="ime_chip_accent_text">#C2E7FF</color>
+    <color name="ime_chip_mod_bg">#5C4300</color>
+    <color name="ime_chip_mod_text">#FFDF90</color>
+</resources>

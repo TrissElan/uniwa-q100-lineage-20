@@ -1,0 +1,70 @@
+diff --git a/core/java/android/view/inputmethod/InputMethodManager.java b/core/java/android/view/inputmethod/InputMethodManager.java
+index 950da508..e3df8ad1 100644
+--- a/core/java/android/view/inputmethod/InputMethodManager.java
++++ b/core/java/android/view/inputmethod/InputMethodManager.java
+@@ -2972,16 +2972,6 @@ public final class InputMethodManager {
+             FinishedInputEventCallback callback, Handler handler) {
+         synchronized (mH) {
+             if (mCurrentInputMethodSession != null) {
+-                if (event instanceof KeyEvent) {
+-                    KeyEvent keyEvent = (KeyEvent)event;
+-                    if (keyEvent.getAction() == KeyEvent.ACTION_DOWN
+-                            && keyEvent.getKeyCode() == KeyEvent.KEYCODE_SYM
+-                            && keyEvent.getRepeatCount() == 0) {
+-                        showInputMethodPickerLocked();
+-                        return DISPATCH_HANDLED;
+-                    }
+-                }
+-
+                 if (DEBUG) {
+                     Log.v(TAG, "DISPATCH INPUT EVENT: " + mCurrentInputMethodSession);
+                 }
+diff --git a/packages/SystemUI/res/layout/global_actions_grid_item_lite.xml b/packages/SystemUI/res/layout/global_actions_grid_item_lite.xml
+index e1ee06dc..81ea133d 100644
+--- a/packages/SystemUI/res/layout/global_actions_grid_item_lite.xml
++++ b/packages/SystemUI/res/layout/global_actions_grid_item_lite.xml
+@@ -35,10 +35,9 @@
+             android:id="@*android:id/message"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:ellipsize="marquee"
+-            android:marqueeRepeatLimit="marquee_forever"
+-            android:singleLine="true"
+-            android:textSize="14sp"
++            android:ellipsize="end"
++            android:maxLines="2"
++            android:textSize="13sp"
+             android:gravity="center"
+             android:textColor="@color/global_actions_lite_text"
+             android:textAppearance="?android:attr/textAppearanceSmall" />
+diff --git a/packages/SystemUI/res/xml/status_bar_prefs.xml b/packages/SystemUI/res/xml/status_bar_prefs.xml
+index 865f8447..9c1215eb 100644
+--- a/packages/SystemUI/res/xml/status_bar_prefs.xml
++++ b/packages/SystemUI/res/xml/status_bar_prefs.xml
+@@ -91,6 +91,11 @@
+         android:key="ethernet"
+         android:title="@string/status_bar_ethernet" />
+ 
++    <com.android.systemui.tuner.StatusBarSwitch
++        android:icon="@drawable/stat_sys_vpn_ic"
++        android:key="vpn"
++        android:title="@string/quick_settings_vpn_label" />
++
+     <com.android.systemui.tuner.StatusBarSwitch
+         android:icon="@drawable/ic_statusbar_mobile_network"
+         android:key="mobile"
+diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsLayoutLite.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsLayoutLite.java
+index 42230aed..a5fd13e5 100644
+--- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsLayoutLite.java
++++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsLayoutLite.java
+@@ -95,8 +95,8 @@ public class GlobalActionsLayoutLite extends GlobalActionsLayout {
+                 anyTruncated = anyTruncated || item.isTruncated();
+             }
+         }
+-        // If any of the items have been truncated, set the all to single-line marquee
+-        if (anyTruncated) {
++        // Keep two-line wrapping instead of forcing single-line marquee on narrow screens.
++        if (false && anyTruncated) {
+             for (int i = 0; i < listView.getChildCount(); i++) {
+                 View child = listView.getChildAt(i);
+                 if (child instanceof GlobalActionsItem) {

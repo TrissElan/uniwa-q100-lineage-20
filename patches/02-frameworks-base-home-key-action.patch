@@ -1,0 +1,260 @@
+diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+index 0af746ee..8ace2aed 100644
+--- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
++++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
+@@ -610,7 +610,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+     private Action mMenuPressAction;
+     private Action mMenuLongPressAction;
+     private Action mAssistPressAction;
++    private Action mAssistDoubleTapAction;
+     private Action mAssistLongPressAction;
++    private String mAssistAppPackage;
++    private String mAssistDoubleTapAppPackage;
++    private String mAssistLongPressAppPackage;
++    private boolean mAssistDoubleTapPending;
++    private KeyEvent mAssistPendingEvent;
++    private final Runnable mAssistDoubleTapTimeoutRunnable = new Runnable() {
++        @Override
++        public void run() {
++            if (mAssistDoubleTapPending) {
++                mAssistDoubleTapPending = false;
++                final KeyEvent ev = mAssistPendingEvent;
++                mAssistPendingEvent = null;
++                performAssistAction(mAssistPressAction, mAssistAppPackage, ev);
++            }
++        }
++    };
+     private Action mAppSwitchPressAction;
+     private Action mAppSwitchLongPressAction;
+     private Action mEdgeLongSwipeAction;
+@@ -924,9 +941,21 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             resolver.registerContentObserver(LineageSettings.System.getUriFor(
+                     LineageSettings.System.KEY_ASSIST_ACTION), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(LineageSettings.System.getUriFor(
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION), false, this,
++                    UserHandle.USER_ALL);
+             resolver.registerContentObserver(LineageSettings.System.getUriFor(
+                     LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(LineageSettings.System.getUriFor(
++                    LineageSettings.System.KEY_ASSIST_APP_PACKAGE), false, this,
++                    UserHandle.USER_ALL);
++            resolver.registerContentObserver(LineageSettings.System.getUriFor(
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_APP_PACKAGE), false, this,
++                    UserHandle.USER_ALL);
++            resolver.registerContentObserver(LineageSettings.System.getUriFor(
++                    LineageSettings.System.KEY_ASSIST_LONG_PRESS_APP_PACKAGE), false, this,
++                    UserHandle.USER_ALL);
+             resolver.registerContentObserver(LineageSettings.System.getUriFor(
+                     LineageSettings.System.KEY_APP_SWITCH_ACTION), false, this,
+                     UserHandle.USER_ALL);
+@@ -2029,11 +2058,91 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             case KILL_APP:
+                 ActionUtils.killForegroundApp(mContext, mCurrentUserId);
+                 break;
++            case HOME:
++                launchHomeFromHotKey(DEFAULT_DISPLAY);
++                break;
++            case TOGGLE_TORCH:
++                toggleTorch();
++                break;
+             default:
+                 break;
+         }
+     }
+ 
++
++    private boolean isKeyguardAllowedAssistAction(Action action) {
++        return action == Action.TOGGLE_TORCH
++                || action == Action.RING_VIBRATE
++                || action == Action.RING_VIBRATE_SILENT
++                || action == Action.RING_SILENT;
++    }
++
++    private void toggleRingerMode(Action action) {
++        AudioManager am = (AudioManager) mContext.getSystemService(Context.AUDIO_SERVICE);
++        if (am == null) {
++            return;
++        }
++        final int current = am.getRingerModeInternal();
++        final int next;
++        if (action == Action.RING_VIBRATE) {
++            next = (current == AudioManager.RINGER_MODE_NORMAL)
++                    ? AudioManager.RINGER_MODE_VIBRATE
++                    : AudioManager.RINGER_MODE_NORMAL;
++        } else if (action == Action.RING_VIBRATE_SILENT) {
++            if (current == AudioManager.RINGER_MODE_NORMAL) {
++                next = AudioManager.RINGER_MODE_VIBRATE;
++            } else if (current == AudioManager.RINGER_MODE_VIBRATE) {
++                next = AudioManager.RINGER_MODE_SILENT;
++            } else {
++                next = AudioManager.RINGER_MODE_NORMAL;
++            }
++        } else {
++            next = (current == AudioManager.RINGER_MODE_NORMAL)
++                    ? AudioManager.RINGER_MODE_SILENT
++                    : AudioManager.RINGER_MODE_NORMAL;
++        }
++        am.setRingerModeInternal(next);
++        if (next == AudioManager.RINGER_MODE_VIBRATE) {
++            performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, true,
++                    "Assist - Ringer Vibrate");
++        }
++    }
++
++    private void performAssistAction(Action action, String appPackage, KeyEvent event) {
++        if (action == null || action == Action.NOTHING) {
++            return;
++        }
++        if (action == Action.TOGGLE_TORCH) {
++            toggleTorch();
++            return;
++        }
++        if (action == Action.RING_VIBRATE
++                || action == Action.RING_VIBRATE_SILENT
++                || action == Action.RING_SILENT) {
++            toggleRingerMode(action);
++            return;
++        }
++        if (action == Action.LAUNCH_APP) {
++            if (appPackage != null && !appPackage.isEmpty()) {
++                try {
++                    Intent launchIntent = mContext.getPackageManager()
++                            .getLaunchIntentForPackage(appPackage);
++                    if (launchIntent != null) {
++                        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
++                                | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
++                        mContext.startActivityAsUser(launchIntent, UserHandle.CURRENT);
++                    }
++                } catch (Exception e) {
++                    Slog.w(TAG, "Failed to launch side-key app: " + appPackage, e);
++                }
++            }
++            return;
++        }
++        if (event != null) {
++            performKeyAction(action, event);
++        }
++    }
++
+     /** A handler to handle home keys per display */
+     private class DisplayHomeButtonHandler {
+ 
+@@ -2792,7 +2901,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+ 
+         mBackLongPressAction = Action.fromIntSafe(res.getInteger(
+                 org.lineageos.platform.internal.R.integer.config_longPressOnBackBehavior));
+-        if (mBackLongPressAction.ordinal() > Action.SLEEP.ordinal()) {
++        if (mBackLongPressAction.ordinal() > Action.SLEEP.ordinal()
++                && mBackLongPressAction != Action.HOME) {
+             mBackLongPressAction = Action.NOTHING;
+         }
+ 
+@@ -2831,9 +2941,20 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+             mAssistPressAction = Action.fromSettings(resolver,
+                     LineageSettings.System.KEY_ASSIST_ACTION,
+                     mAssistPressAction);
++            mAssistDoubleTapAction = Action.fromSettings(resolver,
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_ACTION,
++                    Action.NOTHING);
+             mAssistLongPressAction = Action.fromSettings(resolver,
+                     LineageSettings.System.KEY_ASSIST_LONG_PRESS_ACTION,
+                     mAssistLongPressAction);
++            mAssistAppPackage = LineageSettings.System.getStringForUser(resolver,
++                    LineageSettings.System.KEY_ASSIST_APP_PACKAGE, UserHandle.USER_CURRENT);
++            mAssistDoubleTapAppPackage = LineageSettings.System.getStringForUser(resolver,
++                    LineageSettings.System.KEY_ASSIST_DOUBLE_TAP_APP_PACKAGE,
++                    UserHandle.USER_CURRENT);
++            mAssistLongPressAppPackage = LineageSettings.System.getStringForUser(resolver,
++                    LineageSettings.System.KEY_ASSIST_LONG_PRESS_APP_PACKAGE,
++                    UserHandle.USER_CURRENT);
+         }
+         if (hasAppSwitch) {
+             mAppSwitchPressAction = Action.fromSettings(resolver,
+@@ -3433,40 +3554,74 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+                     return key_consumed;
+                 }
+                 break;
+-            case KeyEvent.KEYCODE_ASSIST:
+-                if (keyguardOn) {
++            case KeyEvent.KEYCODE_ASSIST: {
++                final boolean allowOnKeyguard =
++                        isKeyguardAllowedAssistAction(mAssistPressAction)
++                        || isKeyguardAllowedAssistAction(mAssistDoubleTapAction)
++                        || isKeyguardAllowedAssistAction(mAssistLongPressAction);
++                if (keyguardOn && !allowOnKeyguard) {
+                     break;
+                 }
+                 if (down) {
+-                    if (mAssistPressAction == Action.APP_SWITCH
+-                            || mAssistLongPressAction == Action.APP_SWITCH) {
++                    if (!keyguardOn && (mAssistPressAction == Action.APP_SWITCH
++                            || mAssistDoubleTapAction == Action.APP_SWITCH
++                            || mAssistLongPressAction == Action.APP_SWITCH)) {
+                         preloadRecentApps();
+                     }
+                     if (repeatCount == 0) {
+-                        mAssistPressed = true;
++                        if (mAssistDoubleTapPending) {
++                            mHandler.removeCallbacks(mAssistDoubleTapTimeoutRunnable);
++                            mAssistDoubleTapPending = false;
++                            mAssistPendingEvent = null;
++                            mAssistPressed = false;
++                            if (!keyguardOn || isKeyguardAllowedAssistAction(mAssistDoubleTapAction)) {
++                                if (mAssistDoubleTapAction != Action.APP_SWITCH) {
++                                    cancelPreloadRecentApps();
++                                }
++                                performAssistAction(mAssistDoubleTapAction,
++                                        mAssistDoubleTapAppPackage, event);
++                            }
++                        } else {
++                            mAssistPressed = true;
++                        }
+                     } else if (longPress) {
+-                        if (mAssistLongPressAction != Action.NOTHING) {
++                        if (mAssistLongPressAction != Action.NOTHING
++                                && (!keyguardOn || isKeyguardAllowedAssistAction(mAssistLongPressAction))) {
++                            mHandler.removeCallbacks(mAssistDoubleTapTimeoutRunnable);
++                            mAssistDoubleTapPending = false;
++                            mAssistPendingEvent = null;
+                             if (mAssistLongPressAction != Action.APP_SWITCH) {
+                                 cancelPreloadRecentApps();
+                             }
+                             performHapticFeedback(HapticFeedbackConstants.LONG_PRESS, false,
+                                     "Assist - Long Press");
+-                            performKeyAction(mAssistLongPressAction, event);
++                            performAssistAction(mAssistLongPressAction,
++                                    mAssistLongPressAppPackage, event);
+                             mAssistPressed = false;
+                         }
+                     }
+                 } else {
+                     if (mAssistPressed) {
+-                        if (mAssistPressAction != Action.APP_SWITCH) {
+-                            cancelPreloadRecentApps();
+-                        }
+                         mAssistPressed = false;
+                         if (!canceled) {
+-                            performKeyAction(mAssistPressAction, event);
++                            if (mAssistDoubleTapAction != Action.NOTHING
++                                    && (!keyguardOn
++                                            || isKeyguardAllowedAssistAction(mAssistDoubleTapAction))) {
++                                mAssistDoubleTapPending = true;
++                                mAssistPendingEvent = new KeyEvent(event);
++                                mHandler.postDelayed(mAssistDoubleTapTimeoutRunnable,
++                                        ViewConfiguration.getDoubleTapTimeout());
++                            } else if (!keyguardOn || isKeyguardAllowedAssistAction(mAssistPressAction)) {
++                                if (mAssistPressAction != Action.APP_SWITCH) {
++                                    cancelPreloadRecentApps();
++                                }
++                                performAssistAction(mAssistPressAction, mAssistAppPackage, event);
++                            }
+                         }
+                     }
+                 }
+                 return key_consumed;
++            }
+             case KeyEvent.KEYCODE_VOICE_ASSIST:
+                 Slog.wtf(TAG, "KEYCODE_VOICE_ASSIST should be handled in"
+                         + " interceptKeyBeforeQueueing");

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Q100 물리 키보드</string>
+    <string name="ime_name">Q100 물리 키보드 (한/영)</string>
+    <string name="subtype_ko_en">한국어 · 영어 (물리 두벌식)</string>
+    <string name="settings_title">Q100 물리 키보드 설정</string>
+    <string name="launcher_label">물리 키보드</string>
+
+    <string name="status_korean">한글</string>
+    <string name="status_english">영문</string>
+    <string name="symbol_bar_title">특수문자</string>
+    <string name="symbol_bar_close">닫기</string>
+    <string name="mini_bar_sym">기호</string>
+
+    <string name="section_setup">키보드 등록</string>
+    <string name="btn_enable_ime">1. 시스템에서 키보드 켜기</string>
+    <string name="btn_select_ime">2. 기본 키보드로 선택</string>
+
+    <string name="section_options">입력 동작 설정</string>
+    <string name="opt_shift_space_title">Shift + Space 한/영 전환</string>
+    <string name="opt_shift_space_desc">Shift를 누른 채 Space를 눌러 한글과 영문을 전환합니다.</string>
+
+    <string name="opt_sym_lang_title">sym 키 단독 한/영 전환</string>
+    <string name="opt_sym_lang_desc">1열 sym 키를 누르면 특수문자 바 대신 바로 한/영을 전환합니다. 특수문자 바는 Alt + Space로 열 수 있습니다.</string>
+
+    <string name="opt_double_space_title">Space 두 번 연속 입력 시 마침표(. ) 변환</string>
+    <string name="opt_double_space_desc">글자 뒤에서 Space를 빠르게 두 번 누르면 마침표와 공백(. )으로 바꿉니다.</string>
+
+    <string name="opt_status_icon_title">상단 상태바 아이콘 표시</string>
+    <string name="opt_status_icon_desc">화면을 가리지 않고 상단 상태바에 한/영 및 Shift·Alt 상태를 표시합니다.</string>
+
+    <string name="opt_mini_bar_title">하단 1줄 미니 상태바 표시</string>
+    <string name="opt_mini_bar_desc">끄면 평상시 가상 키보드 영역이 0px로 완전히 숨겨집니다. 켜면 하단에 얇은 1줄 상태 표시줄이 보입니다.</string>
+
+    <string name="section_guide">Q100 / Titan 2 물리 키 안내</string>
+    <string name="guide_body">• Alt 누른 채 입력 / 1회 탭(다음 1글자) / 2회 연속 탭(Alt 잠금)\n• Shift 누른 채 입력 / 1회 탭(다음 1글자) / 2회 연속 탭(Caps 잠금)\n• Alt 숫자·기호: Q(0) W(1) E(2) R(3) S(4) D(5) F(6) X(7) C(8) V(9), A(@) T(() Y()) U(-) I(_) O(/) P(:) G(*) H(#) J(+) K(\") L(\') Z(!) B(.) N(,) M(?)\n• 특수문자 선택 바: sym 키 또는 Alt + Space (기호 터치·Back·sym 재입력 시 즉시 숨김)</string>
+</resources>

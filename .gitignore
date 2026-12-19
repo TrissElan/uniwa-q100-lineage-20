@@ -1,4 +1,4 @@
-# 빌드 산출물 및 이미지
+# Build outputs and images
 /out/
 *.img
 !device/hxy/Q100/prebuilt/dtb.img
@@ -9,7 +9,7 @@
 *.tar.zst
 *.zst
 
-# 개인 서명키 및 인증서
+# Private signing keys and certificates
 .android-certs/
 signing_keys/
 *.pk8
@@ -23,7 +23,7 @@ signing_keys/
 *apex_payload*.pem
 *.x509.pem
 
-# 로컬 캐시·가상환경·IDE·OS 임시 파일
+# Local caches, virtual environments, IDE, and OS temporary files
 .ccache/
 .venv/
 __pycache__/

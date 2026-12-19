@@ -6,7 +6,7 @@ PATCH_DIR="${SCRIPT_DIR}/patches"
 LINEAGE_ROOT="${1:-$(pwd)}"
 
 if [ ! -d "${LINEAGE_ROOT}" ]; then
-  echo "[ERROR] LineageOS 루트 디렉터리가 존재하지 않습니다: ${LINEAGE_ROOT}" >&2
+  echo "[ERROR] LineageOS root directory does not exist: ${LINEAGE_ROOT}" >&2
   exit 1
 fi
 
@@ -29,17 +29,17 @@ PATCH_ENTRIES=(
   "frameworks/av|16_frameworks-av_q100-camera-sensor-orientation.patch"
 )
 
-# 사전 경로 확인
+# Pre-flight path verification
 for entry in "${PATCH_ENTRIES[@]}"; do
   repo_rel="${entry%%|*}"
   patch_file="${PATCH_DIR}/${entry##*|}"
   repo_dir="${LINEAGE_ROOT}/${repo_rel}"
   if [ ! -f "${patch_file}" ]; then
-    echo "[ERROR] 패치 파일이 없습니다: ${patch_file}" >&2
+    echo "[ERROR] Missing patch file: ${patch_file}" >&2
     exit 1
   fi
   if [ ! -d "${repo_dir}" ]; then
-    echo "[ERROR] 대상 저장소가 없습니다: ${repo_dir}" >&2
+    echo "[ERROR] Missing target repository: ${repo_dir}" >&2
     exit 1
   fi
 done
@@ -54,7 +54,7 @@ for entry in "${PATCH_ENTRIES[@]}"; do
   repo_dir="${LINEAGE_ROOT}/${repo_rel}"
 
   if git -C "${repo_dir}" apply --reverse --check "${patch_file}" >/dev/null 2>&1; then
-    echo "[SKIP] 이미 적용됨: ${patch_name} -> ${repo_rel}"
+    echo "[SKIP] Already applied: ${patch_name} -> ${repo_rel}"
     skipped=$((skipped + 1))
     continue
   fi
@@ -65,4 +65,4 @@ for entry in "${PATCH_ENTRIES[@]}"; do
   applied=$((applied + 1))
 done
 
-echo "[DONE] 패치 적용 완료 (적용: ${applied}, 건너뜀: ${skipped}, 전체: ${#PATCH_ENTRIES[@]})"
+echo "[DONE] Patching complete (applied: ${applied}, skipped: ${skipped}, total: ${#PATCH_ENTRIES[@]})"

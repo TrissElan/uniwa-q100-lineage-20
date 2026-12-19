@@ -1,4 +1,4 @@
-# 로컬 환경 설정 및 Gradle/빌드 캐시
+# Local environment config and Gradle/build caches
 local.properties
 .gradle/
 build/
@@ -8,7 +8,7 @@ out/*
 .cxx/
 .externalNativeBuild/
 
-# 빌드 산출물
+# Build outputs
 *.apk
 !out/Q100PhysicalIme.apk
 *.aab
@@ -16,7 +16,7 @@ out/*
 *.dex
 *.class
 
-# 서명 키스토어 및 개인키
+# Signing keystores and private keys
 *.jks
 *.keystore
 *.pk8
@@ -25,7 +25,7 @@ out/*
 *.pfx
 *.key
 
-# IDE 및 OS 임시 파일
+# IDE and OS temporary files
 .idea/
 *.iml
 .vscode/

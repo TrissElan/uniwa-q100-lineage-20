@@ -1,0 +1,70 @@
+diff --git a/services/core/java/com/android/server/wm/ActivityRecord.java b/services/core/java/com/android/server/wm/ActivityRecord.java
+index 20ac48aa7fe6..dcf1d452eee3 100644
+--- a/services/core/java/com/android/server/wm/ActivityRecord.java
++++ b/services/core/java/com/android/server/wm/ActivityRecord.java
+@@ -8039,6 +8039,9 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
+      *         aspect ratio.
+      */
+     boolean shouldCreateCompatDisplayInsets() {
++        if (isQ100NativePanelFill()) {
++            return false;
++        }
+         switch (info.supportsSizeChanges()) {
+             case SIZE_CHANGES_SUPPORTED_METADATA:
+             case SIZE_CHANGES_SUPPORTED_OVERRIDE:
+@@ -8186,6 +8189,14 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
+         if (isFixedOrientationLetterboxAllowed) {
+             resolveFixedOrientationConfiguration(newParentConfiguration);
+         }
++        if (mCompatDisplayInsets != null && isQ100NativePanelFill()) {
++            // Q100: drop size compat captured while the 9:16 forced display size was active.
++            final float lastSizeCompatScale = mSizeCompatScale;
++            clearSizeCompatModeAttributes();
++            if (mSizeCompatScale != lastSizeCompatScale) {
++                forAllWindows(WindowState::updateGlobalScale, false /* traverseTopToBottom */);
++            }
++        }
+         final CompatDisplayInsets compatDisplayInsets = getCompatDisplayInsets();
+         if (compatDisplayInsets != null) {
+             resolveSizeCompatModeConfiguration(newParentConfiguration, compatDisplayInsets);
+@@ -8557,6 +8568,9 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
+     private void resolveFixedOrientationConfiguration(@NonNull Configuration newParentConfig) {
+         mLetterboxBoundsForFixedOrientationAndAspectRatio = null;
+         mIsEligibleForFixedOrientationLetterbox = false;
++        if (isQ100NativePanelFill()) {
++            return;
++        }
+         final Rect parentBounds = newParentConfig.windowConfiguration.getBounds();
+         final Rect stableBounds = new Rect();
+         // If orientation is respected when insets are applied, then stableBounds will be empty.
+@@ -9112,6 +9126,9 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
+     // TODO(b/36505427): Consider moving this method and similar ones to ConfigurationContainer.
+     private boolean applyAspectRatio(Rect outBounds, Rect containingAppBounds,
+             Rect containingBounds, float desiredAspectRatio) {
++        if (isQ100NativePanelFill()) {
++            return false;
++        }
+         final float maxAspectRatio = getMaxAspectRatio();
+         final Task rootTask = getRootTask();
+         final float minAspectRatio = getMinAspectRatio();
+@@ -9283,6 +9300,20 @@ final class ActivityRecord extends WindowToken implements WindowManagerService.A
+         return getMaxAspectRatio() != 0 || getMinAspectRatio() != 0;
+     }
+ 
++    /**
++     * Q100: the native 720x672 panel is near-square. While the display ignores app orientation
++     * requests and no forced display size (9:16 mode) is active, apps always fill the whole panel:
++     * no fixed-orientation letterbox, no size compat bounds and no aspect ratio pillarbox.
++     */
++    private boolean isQ100NativePanelFill() {
++        final DisplayContent dc = mDisplayContent != null
++                ? mDisplayContent : mRootWindowContainer.getDefaultDisplay();
++        return dc != null
++                && dc.getIgnoreOrientationRequest()
++                && dc.mBaseDisplayWidth == dc.mInitialDisplayWidth
++                && dc.mBaseDisplayHeight == dc.mInitialDisplayHeight;
++    }
++
+     /**
+      * Returns the aspect ratio of the given {@code rect}.
+      */

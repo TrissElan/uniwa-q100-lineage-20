@@ -8,7 +8,7 @@ This build preserves the stock `vendor`, `vendor_dlkm`, `odm_dlkm`, and `boot` p
 
 - `device/hxy/Q100/`: Board and product configuration, physical keyboard keylayout/keychars/IDC files, `configs/display/display_settings.xml` (enabling `ignoreOrientationRequest=true` by default on `/product/etc/display_settings.xml`), RRO overlays (`FrameworksResQ100` with `config_allowAllRotations=true`, `SystemUIResQ100` with `quick_settings_tiles_default`, etc.), built-in `packages/Q100ScreenMode` (9:16 Quick Settings tile packaged in `product.img`), SEPolicy, recovery init, and `prebuilt/dtb.img`
 - `vendor/hxy/Q100/`: Upper-OS proprietary modules for MediaTek IMS/VoLTE and ST21NFC
-- `patches/`: 18 patches (`01`–`18`) applied to the LineageOS 20.0 source tree:
+- `patches/`: 19 patches (`01`–`19`) applied to the LineageOS 20.0 source tree:
   - `01`–`03`: Custom actions for the hardware Home/Side keys and LineageParts settings integration (`lineage-sdk`, `frameworks/base`, `packages/apps/LineageParts`)
   - `04`: `build/soong` MediaTek boot JAR allowlist entries
   - `05`: `hardware/mediatek` build support for `bootctrl` and `libmtk_bsg` without kernel sources
@@ -20,7 +20,8 @@ This build preserves the stock `vendor`, `vendor_dlkm`, `odm_dlkm`, and `boot` p
   - `16`: `frameworks/av` camera sensor orientation fix (0 deg)
   - `17`: `packages/apps/Settings` remove 2-button navigation option (keep Gesture and 3-button navigation)
   - `18`: `frameworks/base` set default accelerometer rotation angles (`0°`/`90°`/`270°`, bitmask `11`, excluding `180°`) and enable rotation suggestions (`1`) by default
-- `apply_patches.sh`: Applies all 18 patches in order (stops immediately on error; skips patches already applied)
+  - `19`: `frameworks/base` disable fixed-orientation letterbox, size-compat insets, and aspect-ratio pillarbox in native 720x672 display mode (while preserving 9:16 forced-size mode)
+- `apply_patches.sh`: Applies all 19 patches in order (stops immediately on error; skips patches already applied)
 - `manifest_pinned.xml`: Pinned `repo` manifest snapshot captured at build verification time
 - `ime_q100/`: Source code and prebuilt APK (`ime_q100/out/Q100PhysicalIme.apk`) for the optional Korean/English physical QWERTY keyboard IME (`com.q100.physicalime`)
 

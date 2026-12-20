@@ -179,3 +179,6 @@ unzip -o out/signed_release/signed-img.zip system.img product.img -d out/signed_
 ## Security Notice
 
 Never commit private signing keys (`.pk8`, `.jks`, `.keystore`, `.pem`, `.android-certs`) or device-unique identifiers (IMEI, MAC address, NVRAM dumps) to a public repository.
+## Support
+
+If this project is helpful, you can support it via [PayPal](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=WFXTNDJ3LYB2U).

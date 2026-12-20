@@ -17,6 +17,7 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 
 - **Device Model Identity (`reeder S19 Max Pro S Zoom`)**: To preserve hardware TrustKernel TEE / KeyMint compatibility with the stock firmware, this ROM intentionally keeps the stock build identity (`reeder` / `S19 Max Pro S Zoom`). Seeing `S19 Max Pro S Zoom` in Settings, Google account sign-in alerts, or Play Store device lists is expected.
 - **Stock Firmware Requirement**: Because this ROM keeps the stock `boot`, `vendor`, `vendor_dlkm`, and `odm_dlkm` partitions, it was built and verified against the stock **Android 12 (API 31)** vendor firmware (`vendor.security_patch: 2025-12-05`) and its matching `prebuilt/dtb.img`. Flashing onto a different hardware revision, OEM rebrand, or non-Android-12 stock vendor may cause boot failures or hardware issues.
+- **VoLTE / IMS & Carrier Config**: VoLTE/IMS has only been tested on South Korean carriers (`MCC 450`), and `CarrierConfigResQ100` (`device/hxy/Q100/overlay/CarrierConfigResQ100/res/xml/vendor.xml`) currently scopes its forced VoLTE/VoWiFi/ViLTE overrides to `mcc="450"`. Carriers outside `MCC 450` rely on AOSP default CarrierConfig and global IMS properties; if your carrier requires additional CarrierConfig overrides for VoLTE/VoWiFi, edit `vendor.xml` and build the ROM from source.
 - **Physical Keyboard (`aw9523b-key`)**: The system key character map (`aw9523b-key.kcm`) matches the US QWERTY / Q100 printed keycap Alt legends. The default Android behavior that opens the Input Method Picker on `SYM` is disabled in the framework (`patch 12`) so IMEs such as `Q100PhysicalIme.apk` can bind `SYM` directly. Without `Q100PhysicalIme.apk`, `SYM` may do nothing depending on your IME, and non-English accented/diacritic characters require a third-party keyboard app (e.g., Gboard or a dedicated physical keyboard IME).
 - **Hidden Carrier Label**: Carrier names and `No SIM` text are intentionally hidden from the lock screen and Quick Settings (`patch 09`) to save horizontal space on the 720x672 screen. Check **Settings -> Network & internet -> SIMs** for active carrier details when roaming or using Dual SIM.
 
@@ -193,18 +194,7 @@ cd ~/lineage20
 mkdir -p out/signed_release
 TARGET_FILES="$(ls -1 out/target/product/Q100/obj/PACKAGING/target_files_intermediates/lineage_Q100-target_files-*.zip | head -n 1)"
 
-sign_target_files_apks -o -d "$HOME/.android-certs" \
-  --extra_apks AdServicesApk.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks HalfSheetUX.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks OsuLogin.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks SafetyCenterResources.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks ServiceConnectivityResources.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks ServiceUwbResources.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks ServiceWifiResources.apk="$HOME/.android-certs/releasekey" \
-  --extra_apks WifiDialog.apk="$HOME/.android-certs/releasekey" \
-  --extra_apex_payload_key com.android.adbd.apex="$HOME/.android-certs/apex_payload.pem" \
-  "${TARGET_FILES}" \
-  out/signed_release/signed-target_files.zip
+sign_target_files_apks -o -d "$HOME/.android-certs"   --extra_apks AdServicesApk.apk="$HOME/.android-certs/releasekey"   --extra_apks HalfSheetUX.apk="$HOME/.android-certs/releasekey"   --extra_apks OsuLogin.apk="$HOME/.android-certs/releasekey"   --extra_apks SafetyCenterResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceConnectivityResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceUwbResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceWifiResources.apk="$HOME/.android-certs/releasekey"   --extra_apks WifiDialog.apk="$HOME/.android-certs/releasekey"   --extra_apex_payload_key com.android.adbd.apex="$HOME/.android-certs/apex_payload.pem"   "${TARGET_FILES}"   out/signed_release/signed-target_files.zip
 
 img_from_target_files out/signed_release/signed-target_files.zip out/signed_release/signed-img.zip
 unzip -o out/signed_release/signed-img.zip system.img product.img -d out/signed_release/

@@ -1,0 +1,239 @@
+diff --git a/res/values-ko/strings.xml b/res/values-ko/strings.xml
+index 8a4f1b2..c3e91a0 100644
+--- a/res/values-ko/strings.xml
++++ b/res/values-ko/strings.xml
+@@ -4790,6 +4790,10 @@
+     <string name="camera_double_tap_power_gesture_desc" msgid="1539147023700755155">"화면을 잠금 해제하지 않고 신속하게 카메라를 열 수 있습니다."</string>
+     <string name="screen_zoom_title" msgid="6928045302654960559">"디스플레이 크기"</string>
+     <string name="screen_zoom_short_summary" msgid="756254364808639194">"모든 것을 확대 또는 축소"</string>
++    <string name="display_size_manual_dpi_title">"DPI 직접 입력"</string>
++    <string name="display_size_manual_dpi_summary">"현재 %1$d dpi (%2$d~%3$d)"</string>
++    <string name="display_size_manual_dpi_dialog_message">"%1$d~%2$d 범위의 DPI 값을 입력하세요."</string>
++    <string name="display_size_manual_dpi_invalid">"%1$d~%2$d 사이의 숫자를 입력하세요."</string>
+     <string name="screen_zoom_keywords" msgid="5964023524422386592">"디스플레이 밀도, 화면 확대/축소, 크기, 크기 조정"</string>
+     <string name="screen_zoom_summary" msgid="1362984939045594989">"화면에 표시된 항목을 축소 또는 확대합니다. 화면에서 일부 앱의 위치가 변경될 수 있습니다."</string>
+     <string name="screen_zoom_preview_title" msgid="5288355628444562735">"미리보기"</string>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 9b2c3d4..f4a71c2 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -11435,6 +11435,14 @@
+     <string name="screen_zoom_title">Display size</string>
+     <!-- Short summary for Magnification gesture. Lets the user know that this makes items on screen larger or smaller. Appears in the accessibility portion of Setup Wizard. [CHAR LIMIT=NONE] -->
+     <string name="screen_zoom_short_summary">Make everything bigger or smaller</string>
++    <!-- Title for manual display DPI input preference [CHAR LIMIT=40] -->
++    <string name="display_size_manual_dpi_title">Manual DPI</string>
++    <!-- Summary for manual display DPI input preference [CHAR LIMIT=NONE] -->
++    <string name="display_size_manual_dpi_summary">Current: %1$d dpi (%2$d\u2013%3$d)</string>
++    <!-- Dialog message for manual display DPI input [CHAR LIMIT=NONE] -->
++    <string name="display_size_manual_dpi_dialog_message">Enter a display density between %1$d and %2$d dpi.</string>
++    <!-- Error toast for invalid manual display DPI value [CHAR LIMIT=NONE] -->
++    <string name="display_size_manual_dpi_invalid">Enter a value between %1$d and %2$d.</string>
+     <!-- Keywords for setting that controls screen zoom (e.g. how large interface elements appear). [CHAR LIMIT=NONE] -->
+     <string name="screen_zoom_keywords">display density, screen zoom, scale, scaling</string>
+     <!-- Summary of screen zoom setting screen. [CHAR LIMIT=NONE] -->
+diff --git a/res/xml/accessibility_text_reading_options.xml b/res/xml/accessibility_text_reading_options.xml
+index 1c2d3e4..7f8a9b0 100644
+--- a/res/xml/accessibility_text_reading_options.xml
++++ b/res/xml/accessibility_text_reading_options.xml
+@@ -45,6 +45,12 @@
+         settings:iconStartContentDescription="@string/screen_zoom_make_smaller_desc"
+         settings:keywords="@string/keywords_display_size" />
+ 
++    <Preference
++        android:key="display_size_manual_dpi"
++        android:persistent="false"
++        android:title="@string/display_size_manual_dpi_title"
++        settings:keywords="@string/keywords_display_size" />
++
+     <SwitchPreference
+         android:key="toggle_force_bold_text"
+         android:persistent="false"
+diff --git a/src/com/android/settings/accessibility/ManualDpiPreferenceController.java b/src/com/android/settings/accessibility/ManualDpiPreferenceController.java
+new file mode 100644
+index 0000000..b12c34d
+--- /dev/null
++++ b/src/com/android/settings/accessibility/ManualDpiPreferenceController.java
+@@ -0,0 +1,159 @@
++/*
++ * Copyright (C) 2026 The LineageOS Project
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++package com.android.settings.accessibility;
++
++import static com.android.settings.accessibility.TextReadingResetController.ResetStateListener;
++
++import android.content.Context;
++import android.os.AsyncTask;
++import android.os.RemoteException;
++import android.os.UserHandle;
++import android.text.InputType;
++import android.text.TextUtils;
++import android.util.Log;
++import android.view.Display;
++import android.view.IWindowManager;
++import android.view.WindowManagerGlobal;
++import android.widget.EditText;
++import android.widget.FrameLayout;
++import android.widget.Toast;
++
++import androidx.appcompat.app.AlertDialog;
++import androidx.preference.Preference;
++import androidx.preference.PreferenceScreen;
++
++import com.android.settings.R;
++import com.android.settings.core.BasePreferenceController;
++
++/**
++ * Preference controller allowing manual display density (DPI) entry within a safe range.
++ */
++public class ManualDpiPreferenceController extends BasePreferenceController
++        implements ResetStateListener {
++    private static final String TAG = "ManualDpiPrefCtrl";
++    private static final int MIN_DPI = 168;
++    private static final int MAX_DPI = 240;
++
++    private Preference mPreference;
++
++    public ManualDpiPreferenceController(Context context, String preferenceKey) {
++        super(context, preferenceKey);
++    }
++
++    @Override
++    public int getAvailabilityStatus() {
++        return AVAILABLE;
++    }
++
++    @Override
++    public void displayPreference(PreferenceScreen screen) {
++        super.displayPreference(screen);
++        mPreference = screen.findPreference(getPreferenceKey());
++    }
++
++    @Override
++    public CharSequence getSummary() {
++        final int currentDpi = mContext.getResources().getDisplayMetrics().densityDpi;
++        return mContext.getString(R.string.display_size_manual_dpi_summary,
++                currentDpi, MIN_DPI, MAX_DPI);
++    }
++
++    @Override
++    public boolean handlePreferenceTreeClick(Preference preference) {
++        if (!TextUtils.equals(preference.getKey(), getPreferenceKey())) {
++            return false;
++        }
++        showManualDpiDialog(preference.getContext());
++        return true;
++    }
++
++    @Override
++    public void resetState() {
++        final int userId = UserHandle.myUserId();
++        AsyncTask.execute(() -> {
++            try {
++                final IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
++                wm.clearForcedDisplayDensityForUser(Display.DEFAULT_DISPLAY, userId);
++            } catch (RemoteException e) {
++                Log.w(TAG, "Unable to reset forced display density", e);
++            }
++        });
++        if (mPreference != null) {
++            updateState(mPreference);
++        }
++    }
++
++    private void showManualDpiDialog(Context dialogContext) {
++        final int currentDpi = mContext.getResources().getDisplayMetrics().densityDpi;
++        final EditText input = new EditText(dialogContext);
++        input.setInputType(InputType.TYPE_CLASS_NUMBER);
++        input.setSingleLine(true);
++        input.setHint(MIN_DPI + " - " + MAX_DPI);
++        final String currentText = Integer.toString(currentDpi);
++        input.setText(currentText);
++        input.setSelection(currentText.length());
++
++        final int padPx = Math.round(24 * dialogContext.getResources().getDisplayMetrics().density);
++        final FrameLayout container = new FrameLayout(dialogContext);
++        container.setPadding(padPx, padPx / 3, padPx, 0);
++        container.addView(input);
++
++        new AlertDialog.Builder(dialogContext)
++                .setTitle(R.string.display_size_manual_dpi_title)
++                .setMessage(dialogContext.getString(
++                        R.string.display_size_manual_dpi_dialog_message, MIN_DPI, MAX_DPI))
++                .setView(container)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    final String raw = input.getText().toString().trim();
++                    int dpi;
++                    try {
++                        dpi = Integer.parseInt(raw);
++                    } catch (NumberFormatException e) {
++                        Toast.makeText(dialogContext, dialogContext.getString(
++                                R.string.display_size_manual_dpi_invalid, MIN_DPI, MAX_DPI),
++                                Toast.LENGTH_SHORT).show();
++                        return;
++                    }
++                    if (dpi < MIN_DPI || dpi > MAX_DPI) {
++                        Toast.makeText(dialogContext, dialogContext.getString(
++                                R.string.display_size_manual_dpi_invalid, MIN_DPI, MAX_DPI),
++                                Toast.LENGTH_SHORT).show();
++                        return;
++                    }
++                    applyDisplayDensity(dpi);
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
++    private void applyDisplayDensity(int dpi) {
++        final int userId = UserHandle.myUserId();
++        AsyncTask.execute(() -> {
++            try {
++                final IWindowManager wm = WindowManagerGlobal.getWindowManagerService();
++                final int defaultDpi = wm.getInitialDisplayDensity(Display.DEFAULT_DISPLAY);
++                if (dpi == defaultDpi) {
++                    wm.clearForcedDisplayDensityForUser(Display.DEFAULT_DISPLAY, userId);
++                } else {
++                    wm.setForcedDisplayDensityForUser(Display.DEFAULT_DISPLAY, dpi, userId);
++                }
++            } catch (RemoteException e) {
++                Log.w(TAG, "Unable to set forced display density", e);
++            }
++        });
++    }
++}
+diff --git a/src/com/android/settings/accessibility/TextReadingPreferenceFragment.java b/src/com/android/settings/accessibility/TextReadingPreferenceFragment.java
+index 2a3b4c5..8d9e0f1 100644
+--- a/src/com/android/settings/accessibility/TextReadingPreferenceFragment.java
++++ b/src/com/android/settings/accessibility/TextReadingPreferenceFragment.java
+@@ -56,6 +56,7 @@ public class TextReadingPreferenceFragment extends DashboardFragment {
+     private static final String SETUP_WIZARD_PACKAGE = "setupwizard";
+     static final String FONT_SIZE_KEY = "font_size";
+     static final String DISPLAY_SIZE_KEY = "display_size";
++    static final String MANUAL_DPI_KEY = "display_size_manual_dpi";
+     static final String BOLD_TEXT_KEY = "toggle_force_bold_text";
+     static final String HIGH_TEXT_CONTRAST_KEY = "toggle_high_text_contrast_preference";
+     static final String RESET_KEY = "reset";
+@@ -141,6 +142,10 @@ public class TextReadingPreferenceFragment extends DashboardFragment {
+         displaySizeController.setInteractionListener(previewController);
+         controllers.add(displaySizeController);
+ 
++        final ManualDpiPreferenceController manualDpiController =
++                new ManualDpiPreferenceController(context, MANUAL_DPI_KEY);
++        controllers.add(manualDpiController);
++
+         mFontWeightAdjustmentController =
+                 new FontWeightAdjustmentPreferenceController(context, BOLD_TEXT_KEY);
+         mFontWeightAdjustmentController.setEntryPoint(mEntryPoint);

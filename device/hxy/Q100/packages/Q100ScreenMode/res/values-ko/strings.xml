@@ -5,4 +5,9 @@
     <string name="tile_label_active">세로 화면 켜짐</string>
     <string name="tile_subtitle_off">전체 너비</string>
     <string name="tile_subtitle_on">9:16 축소</string>
+    <string name="keypad_tile_label">키패드 터치</string>
+    <string name="keypad_tile_mode_scroll">스크롤</string>
+    <string name="keypad_tile_mode_dpad">방향키</string>
+    <string name="keypad_tile_mode_touchpad">터치패드</string>
+    <string name="keypad_tile_mode_off">끄기</string>
 </resources>

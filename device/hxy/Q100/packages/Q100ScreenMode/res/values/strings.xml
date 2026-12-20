@@ -5,4 +5,9 @@
     <string name="tile_label_active">Portrait On</string>
     <string name="tile_subtitle_off">Full width</string>
     <string name="tile_subtitle_on">9:16 scaled</string>
+    <string name="keypad_tile_label">Keypad touch</string>
+    <string name="keypad_tile_mode_scroll">Scroll</string>
+    <string name="keypad_tile_mode_dpad">DPAD</string>
+    <string name="keypad_tile_mode_touchpad">Touchpad</string>
+    <string name="keypad_tile_mode_off">Off</string>
 </resources>

@@ -1,0 +1,154 @@
+diff --git a/libs/WindowManager/Shell/src/com/android/wm/shell/common/DisplayLayout.java b/libs/WindowManager/Shell/src/com/android/wm/shell/common/DisplayLayout.java
+index 1a2b3c4..4d5e6f7 100644
+--- a/libs/WindowManager/Shell/src/com/android/wm/shell/common/DisplayLayout.java
++++ b/libs/WindowManager/Shell/src/com/android/wm/shell/common/DisplayLayout.java
+@@ -495,6 +495,11 @@ public class DisplayLayout {
+ 
+     static boolean hasNavigationBar(DisplayInfo info, Context context, int displayId) {
+         if (displayId == Display.DEFAULT_DISPLAY) {
++            if (Settings.Secure.getIntForUser(context.getContentResolver(),
++                    "q100_hide_navbar", 0,
++                    UserHandle.USER_CURRENT) == 1) {
++                return false;
++            }
+             if (LineageSettings.System.getIntForUser(context.getContentResolver(),
+                     LineageSettings.System.FORCE_SHOW_NAVBAR, 0,
+                     UserHandle.USER_CURRENT) == 1) {
+diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarController.java b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarController.java
+index 2b3c4d5..5e6f7a8 100644
+--- a/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarController.java
++++ b/packages/SystemUI/src/com/android/systemui/navigationbar/NavigationBarController.java
+@@ -486,6 +486,12 @@ public class NavigationBarController implements
+      * @return whether there is a soft nav bar on specific display.
+      */
+     private boolean hasSoftNavigationBar(Context context, int displayId) {
++        if (displayId == mDisplayTracker.getDefaultDisplayId() &&
++                Settings.Secure.getIntForUser(context.getContentResolver(),
++                        "q100_hide_navbar", 0,
++                        UserHandle.USER_CURRENT) == 1) {
++            return false;
++        }
+         if (displayId == mDisplayTracker.getDefaultDisplayId() &&
+                 LineageSettings.System.getIntForUser(context.getContentResolver(),
+                         LineageSettings.System.FORCE_SHOW_NAVBAR, 0,
+diff --git a/packages/SystemUI/src/com/android/systemui/recents/ScreenPinningRequest.java b/packages/SystemUI/src/com/android/systemui/recents/ScreenPinningRequest.java
+index 3c4d5e6..6f7a8b9 100644
+--- a/packages/SystemUI/src/com/android/systemui/recents/ScreenPinningRequest.java
++++ b/packages/SystemUI/src/com/android/systemui/recents/ScreenPinningRequest.java
+@@ -348,6 +348,12 @@ public class ScreenPinningRequest implements View.OnClickListener,
+          * @return whether there is a soft nav bar on specific display.
+          */
+         private boolean hasSoftNavigationBar(Context context, int displayId) {
++            if (displayId == DEFAULT_DISPLAY &&
++                    android.provider.Settings.Secure.getIntForUser(context.getContentResolver(),
++                            "q100_hide_navbar", 0,
++                            UserHandle.USER_CURRENT) == 1) {
++                return false;
++            }
+             if (displayId == DEFAULT_DISPLAY &&
+                     LineageSettings.System.getIntForUser(context.getContentResolver(),
+                             LineageSettings.System.FORCE_SHOW_NAVBAR, 0,
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
+index 4d5e6f7..7a8b9c0 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
+@@ -283,6 +283,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces, Tune
+ 
+     private static final String FORCE_SHOW_NAVBAR =
+             "lineagesystem:" + LineageSettings.System.FORCE_SHOW_NAVBAR;
++    private static final String Q100_HIDE_NAVBAR = "q100_hide_navbar";
+ 
+     private static final String BANNER_ACTION_CANCEL =
+             "com.android.systemui.statusbar.banner_action_cancel";
+@@ -932,7 +933,7 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces, Tune
+             mNeedsNavigationBar = true;
+         }
+ 
+-        mTunerService.addTunable(this, FORCE_SHOW_NAVBAR);
++        mTunerService.addTunable(this, FORCE_SHOW_NAVBAR, Q100_HIDE_NAVBAR);
+ 
+         mWindowManager = (WindowManager) mContext.getSystemService(Context.WINDOW_SERVICE);
+ 
+@@ -4175,10 +4176,16 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces, Tune
+ 
+     @Override
+     public void onTuningChanged(String key, String newValue) {
+-        if (FORCE_SHOW_NAVBAR.equals(key) && mDisplayId == Display.DEFAULT_DISPLAY &&
++        if ((FORCE_SHOW_NAVBAR.equals(key) || Q100_HIDE_NAVBAR.equals(key)) &&
++                mDisplayId == Display.DEFAULT_DISPLAY &&
+                 mWindowManagerService != null) {
+-            boolean forcedVisibility = mNeedsNavigationBar ||
+-                    TunerService.parseIntegerSwitch(newValue, false);
++            boolean hideNavbar = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                    Q100_HIDE_NAVBAR, 0, UserHandle.USER_CURRENT) == 1;
++            boolean forceShow = LineageSettings.System.getIntForUser(
++                    mContext.getContentResolver(),
++                    LineageSettings.System.FORCE_SHOW_NAVBAR, 0,
++                    UserHandle.USER_CURRENT) == 1;
++            boolean forcedVisibility = !hideNavbar && (mNeedsNavigationBar || forceShow);
+             boolean hasNavbar = getNavigationBarView() != null;
+             if (forcedVisibility) {
+                 if (!hasNavbar) {
+diff --git a/services/core/java/com/android/server/wm/DisplayPolicy.java b/services/core/java/com/android/server/wm/DisplayPolicy.java
+index 5e6f7a8..8b9c0d1 100644
+--- a/services/core/java/com/android/server/wm/DisplayPolicy.java
++++ b/services/core/java/com/android/server/wm/DisplayPolicy.java
+@@ -242,6 +242,7 @@ public class DisplayPolicy {
+     private volatile boolean mHasStatusBar;
+     private volatile boolean mHasNavigationBar;
+     private volatile int mForceNavbar = -1;
++    private volatile boolean mHideNavbar;
+     // Can the navigation bar ever move to the side?
+     private volatile boolean mNavigationBarCanMove;
+     private volatile boolean mNavigationBarLetsThroughTaps;
+@@ -434,6 +435,9 @@ public class DisplayPolicy {
+             resolver.registerContentObserver(LineageSettings.System.getUriFor(
+                     LineageSettings.System.FORCE_SHOW_NAVBAR), false, this,
+                     UserHandle.USER_ALL);
++            resolver.registerContentObserver(
++                    android.provider.Settings.Secure.getUriFor("q100_hide_navbar"), false, this,
++                    UserHandle.USER_ALL);
+ 
+             updateSettings();
+         }
+@@ -760,6 +764,22 @@ public class DisplayPolicy {
+         mForceNavbar = LineageSettings.System.getIntForUser(resolver,
+                 LineageSettings.System.FORCE_SHOW_NAVBAR, 0,
+                 UserHandle.USER_CURRENT);
++
++        final boolean hideNavbar = android.provider.Settings.Secure.getIntForUser(resolver,
++                "q100_hide_navbar", 0, UserHandle.USER_CURRENT) == 1;
++        if (mHideNavbar != hideNavbar) {
++            mHideNavbar = hideNavbar;
++            // Skip reconfiguration during DisplayPolicy.<init> before DisplayRotation and
++            // mGestureNavigationSettingsObserver are initialized.
++            if (mDisplayContent.getDisplayRotation() != null
++                    && mGestureNavigationSettingsObserver != null) {
++                synchronized (mLock) {
++                    onConfigurationChanged();
++                    mSystemGestures.onConfigurationChanged();
++                    mDisplayContent.reconfigureDisplayLocked();
++                }
++            }
++        }
+     }
+ 
+     private int getDisplayId() {
+@@ -814,7 +833,7 @@ public class DisplayPolicy {
+     }
+ 
+     public boolean hasNavigationBar() {
+-        return mHasNavigationBar || mForceNavbar == 1;
++        return !mHideNavbar && (mHasNavigationBar || mForceNavbar == 1);
+     }
+ 
+     public boolean hasStatusBar() {
+@@ -822,7 +841,7 @@ public class DisplayPolicy {
+     }
+ 
+     boolean hasSideGestures() {
+-        return mHasNavigationBar && (mLeftGestureInset > 0 || mRightGestureInset > 0);
++        return hasNavigationBar() && (mLeftGestureInset > 0 || mRightGestureInset > 0);
+     }
+ 
+     public boolean navigationBarCanMove() {

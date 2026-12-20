@@ -1,0 +1,333 @@
+diff --git a/services/inputflinger/include/InputReaderBase.h b/services/inputflinger/include/InputReaderBase.h
+index 6c1a2b3..d4e5f61 100644
+--- a/services/inputflinger/include/InputReaderBase.h
++++ b/services/inputflinger/include/InputReaderBase.h
+@@ -186,6 +186,9 @@ struct InputReaderConfiguration {
+         // Volume keys rotation option changed.
+         CHANGE_VOLUME_KEYS_ROTATION = 1 << 10,
+ 
++        // Q100 keypad touch configuration changed.
++        CHANGE_Q100_PAD_CONFIG = 1 << 11,
++
+         // All devices must be reopened.
+         CHANGE_MUST_REOPEN = 1 << 31,
+     };
+@@ -294,6 +297,12 @@ struct InputReaderConfiguration {
+     // 0 - disabled, 1 - phone or hybrid rotation mode, 2 - tablet rotation mode
+     int volumeKeysRotationMode;
+ 
++    // Q100 capacitive keypad touch mode, IME behavior, cooldown, and active editor state.
++    int32_t q100PadMode;
++    int32_t q100PadImeMode;
++    int32_t q100PadCooldownMs;
++    bool q100ImeActive;
++
+     InputReaderConfiguration()
+           : virtualKeyQuietTime(0),
+             pointerVelocityControlParameters(1.0f, 500.0f, 3000.0f,
+@@ -315,7 +324,11 @@ struct InputReaderConfiguration {
+             pointerGestureZoomSpeedRatio(0.3f),
+             showTouches(false),
+             pointerCaptureRequest(),
+-            volumeKeysRotationMode(0) {}
++            volumeKeysRotationMode(0),
++            q100PadMode(0),
++            q100PadImeMode(0),
++            q100PadCooldownMs(500),
++            q100ImeActive(false) {}
+ 
+     static std::string changesToString(uint32_t changes);
+ 
+@@ -334,6 +347,10 @@ private:
+     std::vector<DisplayViewport> mDisplays;
+ };
+ 
++// Q100 physical keypad keypress timestamp tracking for keypad touch cooldown.
++void notifyQ100KeypadKeyActivity(nsecs_t when);
++nsecs_t getQ100LastKeypadKeyTimeNs();
++
+ // --- TouchAffineTransformation ---
+ 
+ struct TouchAffineTransformation {
+diff --git a/services/inputflinger/reader/mapper/KeyboardInputMapper.cpp b/services/inputflinger/reader/mapper/KeyboardInputMapper.cpp
+index 7a8b9c0..1d2e3f4 100644
+--- a/services/inputflinger/reader/mapper/KeyboardInputMapper.cpp
++++ b/services/inputflinger/reader/mapper/KeyboardInputMapper.cpp
+@@ -343,6 +343,10 @@ void KeyboardInputMapper::processKey(nsecs_t when, nsecs_t readTime, bool down,
+         }
+     }
+ 
++    if (getDeviceName().find("aw9523b-key") != std::string::npos) {
++        notifyQ100KeypadKeyActivity(when);
++    }
++
+     if (updateMetaStateIfNeeded(keyCode, down)) {
+         // If global meta state changed send it along with the key.
+         // If it has not changed then we'll use what keymap gave us,
+diff --git a/services/inputflinger/reader/mapper/TouchInputMapper.cpp b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+index 1a62638..9c4d5e6 100644
+--- a/services/inputflinger/reader/mapper/TouchInputMapper.cpp
++++ b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+@@ -20,6 +20,9 @@
+ 
+ #include "TouchInputMapper.h"
+ 
++#include <algorithm>
++#include <atomic>
++#include <cstdlib>
+ #include <ftl/enum.h>
+ 
+ #include "CursorButtonAccumulator.h"
+@@ -41,7 +44,17 @@ static constexpr nsecs_t TOUCH_DATA_TIMEOUT = ms2ns(20);
+ // Artificial latency on synthetic events created from stylus data without corresponding touch
+ // data.
+ static constexpr nsecs_t STYLUS_DATA_LATENCY = ms2ns(10);
++
++static std::atomic<nsecs_t> gQ100LastKeypadKeyTimeNs{0};
++
++void notifyQ100KeypadKeyActivity(nsecs_t when) {
++    gQ100LastKeypadKeyTimeNs.store(when, std::memory_order_release);
++}
++
++nsecs_t getQ100LastKeypadKeyTimeNs() {
++    return gQ100LastKeypadKeyTimeNs.load(std::memory_order_acquire);
++}
+ 
+ // --- Static Definitions ---
+ 
+ static const DisplayViewport kUninitializedViewport;
+@@ -385,7 +398,8 @@ void TouchInputMapper::configure(nsecs_t when, const InputReaderConfiguration* c
+           InputReaderConfiguration::CHANGE_POINTER_CAPTURE |
+           InputReaderConfiguration::CHANGE_POINTER_GESTURE_ENABLEMENT |
+           InputReaderConfiguration::CHANGE_SHOW_TOUCHES |
+-          InputReaderConfiguration::CHANGE_EXTERNAL_STYLUS_PRESENCE))) {
++          InputReaderConfiguration::CHANGE_EXTERNAL_STYLUS_PRESENCE |
++          InputReaderConfiguration::CHANGE_Q100_PAD_CONFIG))) {
+         // Configure device sources, display dimensions, orientation and
+         // scaling factors.
+         configureInputDevice(when, &resetNeeded);
+@@ -884,6 +898,7 @@ void TouchInputMapper::initializeSizeRanges() {
+ 
+ void TouchInputMapper::configureInputDevice(nsecs_t when, bool* outResetNeeded) {
+     const DeviceMode oldDeviceMode = mDeviceMode;
++    const int32_t oldQ100Mode = mQ100EffectivePadMode;
+ 
+     resolveExternalStylusPresence();
+ 
+@@ -912,6 +927,20 @@ void TouchInputMapper::configureInputDevice(nsecs_t when, bool* outResetNeeded)
+         mDeviceMode = DeviceMode::UNSCALED;
+     }
+ 
++    if (isQ100KeypadPad()) {
++        mQ100EffectivePadMode = getQ100EffectivePadMode();
++        if (mQ100EffectivePadMode == 2 && mConfig.pointerGesturesEnabled &&
++            !mConfig.pointerCaptureRequest.enable) {
++            mSource = AINPUT_SOURCE_MOUSE;
++            mDeviceMode = DeviceMode::POINTER;
++        } else if (mQ100EffectivePadMode == 3) {
++            mDeviceMode = DeviceMode::DISABLED;
++        } else {
++            mSource = AINPUT_SOURCE_TOUCHSCREEN;
++            mDeviceMode = DeviceMode::DIRECT;
++        }
++    }
++
+     const std::optional<DisplayViewport> newViewportOpt = findViewport();
+ 
+     // Ensure the device is valid and can be used.
+@@ -1055,6 +1084,9 @@ void TouchInputMapper::configureInputDevice(nsecs_t when, bool* outResetNeeded)
+             mPointerController->fade(PointerControllerInterface::Transition::IMMEDIATE);
+         }
+     } else {
++        if (mPointerController != nullptr) {
++            mPointerController->fade(PointerControllerInterface::Transition::IMMEDIATE);
++        }
+         mPointerController.reset();
+     }
+ 
+@@ -1102,6 +1134,11 @@ void TouchInputMapper::configureInputDevice(nsecs_t when, bool* outResetNeeded)
+         *outResetNeeded = true;
+         bumpGeneration();
+     }
++
++    if (isQ100KeypadPad() && mQ100EffectivePadMode != oldQ100Mode) {
++        resetQ100KeypadState();
++        *outResetNeeded = true;
++    }
+ }
+ 
+ void TouchInputMapper::dumpDisplay(std::string& dump) {
+@@ -1442,6 +1479,7 @@ void TouchInputMapper::reset(nsecs_t when) {
+         mPointerController->clearSpots();
+     }
+ 
++    resetQ100KeypadState();
+     InputMapper::reset(when);
+ }
+ 
+@@ -1600,6 +1638,39 @@ void TouchInputMapper::cookAndDispatch(nsecs_t when, nsecs_t readTime) {
+         }
+     }
+ 
++    if (isQ100KeypadPad()) {
++        const bool hasTouching = !mCurrentRawState.rawPointerData.touchingIdBits.isEmpty();
++        const nsecs_t lastKeyNs = getQ100LastKeypadKeyTimeNs();
++        const int64_t cooldownNs =
++                static_cast<int64_t>(std::clamp(mConfig.q100PadCooldownMs, 0, 10000)) * 1000000LL;
++        const bool inCooldown =
++                (cooldownNs > 0 && lastKeyNs > 0 && when >= lastKeyNs &&
++                 (when - lastKeyNs) < cooldownNs);
++        if (inCooldown && hasTouching && !mQ100CooldownSuppressed) {
++            abortTouches(when, readTime, policyFlags);
++            if (mDeviceMode == DeviceMode::POINTER) {
++                abortPointerUsage(when, readTime, policyFlags);
++            }
++            mQ100DpadTracking = false;
++            mQ100DpadPointerId = -1;
++            mQ100CooldownSuppressed = true;
++        }
++        if (mQ100CooldownSuppressed) {
++            if (!hasTouching) {
++                mQ100CooldownSuppressed = false;
++            }
++            mCurrentRawState.rawPointerData.clear();
++            if (mQ100EffectivePadMode == 1) {
++                mQ100DpadTracking = false;
++                mQ100DpadPointerId = -1;
++                return;
++            }
++        } else if (mQ100EffectivePadMode == 1) {
++            dispatchQ100Dpad(when, readTime, policyFlags);
++            return;
++        }
++    }
++
+     // Consume raw off-screen touches before cooking pointer data.
+     // If touches are consumed, subsequent code will not receive any pointer data.
+     if (consumeRawTouches(when, readTime, policyFlags)) {
+@@ -3729,7 +3799,7 @@ void TouchInputMapper::dispatchMotion(nsecs_t when, nsecs_t readTime, uint32_t p
+     std::vector<TouchVideoFrame> frames = getDeviceContext().getVideoFrames();
+     std::for_each(frames.begin(), frames.end(),
+                   [this](TouchVideoFrame& frame) { frame.rotate(this->mInputDeviceOrientation); });
+-    if (getDeviceName().find("hyn2_ts_pad") != std::string::npos) {
++    if (isQ100KeypadPad() && mDeviceMode == DeviceMode::DIRECT && mQ100EffectivePadMode == 0) {
+         flags |= 0x00010000;
+     }
+     NotifyMotionArgs args(getContext()->getNextId(), when, readTime, deviceId, source, displayId,
+@@ -4073,4 +4144,93 @@ std::optional<int32_t> TouchInputMapper::getAssociatedDisplayId() {
+     return std::nullopt;
+ }
+ 
++bool TouchInputMapper::isQ100KeypadPad() const {
++    return getDeviceName().find("hyn2_ts_pad") != std::string::npos;
++}
++
++int32_t TouchInputMapper::getQ100EffectivePadMode() const {
++    const int32_t baseMode = std::clamp(mConfig.q100PadMode, 0, 3);
++    if (baseMode == 3) {
++        return 3;
++    }
++    if (mConfig.q100ImeActive) {
++        switch (mConfig.q100PadImeMode) {
++            case 0:
++                return 3;
++            case 1:
++                return 1;
++            case 2:
++            default:
++                return baseMode;
++        }
++    }
++    return baseMode;
++}
++
++void TouchInputMapper::resetQ100KeypadState() {
++    mQ100CooldownSuppressed = false;
++    mQ100DpadTracking = false;
++    mQ100DpadPointerId = -1;
++}
++
++void TouchInputMapper::emitQ100DpadKey(nsecs_t when, nsecs_t readTime, uint32_t policyFlags,
++                                       int32_t keyCode) {
++    const int32_t metaState = getContext()->getGlobalMetaState();
++    NotifyKeyArgs downArgs(getContext()->getNextId(), when, readTime, getDeviceId(),
++                           AINPUT_SOURCE_KEYBOARD, mViewport.displayId, policyFlags,
++                           AKEY_EVENT_ACTION_DOWN, 0, keyCode, 0, metaState, when);
++    getListener().notifyKey(&downArgs);
++    NotifyKeyArgs upArgs(getContext()->getNextId(), when, readTime, getDeviceId(),
++                         AINPUT_SOURCE_KEYBOARD, mViewport.displayId, policyFlags,
++                         AKEY_EVENT_ACTION_UP, 0, keyCode, 0, metaState, when);
++    getListener().notifyKey(&upArgs);
++}
++
++void TouchInputMapper::dispatchQ100Dpad(nsecs_t when, nsecs_t readTime, uint32_t policyFlags) {
++    const BitSet32& touching = mCurrentRawState.rawPointerData.touchingIdBits;
++    if (touching.isEmpty()) {
++        mQ100DpadTracking = false;
++        mQ100DpadPointerId = -1;
++        return;
++    }
++
++    const uint32_t id = touching.firstMarkedBit();
++    const RawPointerData::Pointer& pointer = mCurrentRawState.rawPointerData.pointerForId(id);
++    if (!mQ100DpadTracking || mQ100DpadPointerId != static_cast<int32_t>(id)) {
++        mQ100DpadTracking = true;
++        mQ100DpadPointerId = static_cast<int32_t>(id);
++        mQ100DpadAnchorX = pointer.x;
++        mQ100DpadAnchorY = pointer.y;
++        return;
++    }
++
++    constexpr int32_t kDpadStep = 80;
++    const int32_t dx = pointer.x - mQ100DpadAnchorX;
++    const int32_t dy = pointer.y - mQ100DpadAnchorY;
++    const int32_t absDx = std::abs(dx);
++    const int32_t absDy = std::abs(dy);
++
++    static constexpr int32_t kDpadRotMap[4][4] = {
++            {AKEYCODE_DPAD_RIGHT, AKEYCODE_DPAD_UP, AKEYCODE_DPAD_LEFT, AKEYCODE_DPAD_DOWN},
++            {AKEYCODE_DPAD_LEFT, AKEYCODE_DPAD_DOWN, AKEYCODE_DPAD_RIGHT, AKEYCODE_DPAD_UP},
++            {AKEYCODE_DPAD_DOWN, AKEYCODE_DPAD_RIGHT, AKEYCODE_DPAD_UP, AKEYCODE_DPAD_LEFT},
++            {AKEYCODE_DPAD_UP, AKEYCODE_DPAD_LEFT, AKEYCODE_DPAD_DOWN, AKEYCODE_DPAD_RIGHT},
++    };
++    const int32_t rot = (mViewport.orientation >= 0 && mViewport.orientation < 4)
++            ? mViewport.orientation
++            : 0;
++
++    if (absDx >= kDpadStep && absDx >= absDy) {
++        const int32_t dirIdx = (dx > 0) ? 0 : 1;
++        emitQ100DpadKey(when, readTime, policyFlags, kDpadRotMap[dirIdx][rot]);
++        mQ100DpadAnchorX = pointer.x;
++        mQ100DpadAnchorY = pointer.y;
++    } else if (absDy >= kDpadStep) {
++        const int32_t dirIdx = (dy > 0) ? 2 : 3;
++        emitQ100DpadKey(when, readTime, policyFlags, kDpadRotMap[dirIdx][rot]);
++        mQ100DpadAnchorX = pointer.x;
++        mQ100DpadAnchorY = pointer.y;
++    }
++}
++
+ } // namespace android
+diff --git a/services/inputflinger/reader/mapper/TouchInputMapper.h b/services/inputflinger/reader/mapper/TouchInputMapper.h
+index 2b3c4d5..8e9f0a1 100644
+--- a/services/inputflinger/reader/mapper/TouchInputMapper.h
++++ b/services/inputflinger/reader/mapper/TouchInputMapper.h
+@@ -820,6 +820,18 @@ private:
+ 
+     const char* modeToString(DeviceMode deviceMode);
+     void rotateAndScale(float& x, float& y) const;
++
++    int32_t mQ100EffectivePadMode = 0;
++    bool mQ100CooldownSuppressed = false;
++    bool mQ100DpadTracking = false;
++    int32_t mQ100DpadPointerId = -1;
++    int32_t mQ100DpadAnchorX = 0;
++    int32_t mQ100DpadAnchorY = 0;
++    bool isQ100KeypadPad() const;
++    int32_t getQ100EffectivePadMode() const;
++    void resetQ100KeypadState();
++    void dispatchQ100Dpad(nsecs_t when, nsecs_t readTime, uint32_t policyFlags);
++    void emitQ100DpadKey(nsecs_t when, nsecs_t readTime, uint32_t policyFlags, int32_t keyCode);
+ };
+ 
+ } // namespace android

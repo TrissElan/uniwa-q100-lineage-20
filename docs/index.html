@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LineageOS 20.0 (Android 13) for UNIWA Q100 (MT6789 / Helio G99)</title>
+  <meta name="description" content="Custom LineageOS 20.0 (Android 13) ROM, device tree, 25 source patches, capacitive keypad touchpad modes, and physical QWERTY IME for UNIWA Q100 (MediaTek MT6789 Helio G99).">
+  <meta name="keywords" content="UNIWA Q100, LineageOS 20, Android 13, custom ROM, MT6789, Helio G99, QWERTY phone, physical keyboard, hyn2_ts_pad, device tree">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://trisselan.github.io/uniwa-q100-lineage-20/">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="LineageOS 20.0 (Android 13) for UNIWA Q100">
+  <meta property="og:description" content="Device tree, source patches, release-signed system/product images, and physical QWERTY keyboard IME for UNIWA Q100 (MT6789 / Helio G99).">
+  <meta property="og:url" content="https://trisselan.github.io/uniwa-q100-lineage-20/">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "LineageOS 20.0 for UNIWA Q100",
+    "operatingSystem": "Android 13",
+    "applicationCategory": "OperatingSystem",
+    "description": "LineageOS 20.0 custom ROM, device tree, 25 source patches, and physical QWERTY keyboard IME for UNIWA Q100 (MT6789 / Helio G99).",
+    "url": "https://trisselan.github.io/uniwa-q100-lineage-20/",
+    "codeRepository": "https://github.com/TrissElan/uniwa-q100-lineage-20",
+    "downloadUrl": "https://github.com/TrissElan/uniwa-q100-lineage-20/releases/latest"
+  }
+  </script>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; max-width: 840px; margin: 2rem auto; padding: 0 1.25rem; line-height: 1.65; }
+    h1, h2 { line-height: 1.3; }
+    code { background: rgba(127,127,127,0.15); padding: 0.15em 0.35em; border-radius: 4px; font-size: 0.92em; }
+    .actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 1.25rem 0 2rem; }
+    .btn { display: inline-block; padding: 0.6rem 1.1rem; border-radius: 6px; text-decoration: none; font-weight: 600; border: 1px solid currentColor; }
+    ul { padding-left: 1.25rem; }
+    footer { margin-top: 3rem; font-size: 0.9em; opacity: 0.8; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>LineageOS 20.0 for UNIWA Q100</h1>
+    <p>Android 13 custom ROM, device tree, 25 source patches, and optional physical QWERTY IME for the <strong>UNIWA Q100</strong> (MediaTek MT6789 / Helio G99, 720x672 square display, <code>aw9523b-key</code> physical keyboard, <code>hyn2_ts_pad</code> capacitive keypad touchpad).</p>
+    <div class="actions">
+      <a class="btn" href="https://github.com/TrissElan/uniwa-q100-lineage-20">GitHub Repository</a>
+      <a class="btn" href="https://github.com/TrissElan/uniwa-q100-lineage-20/releases/latest">Latest Release Downloads</a>
+    </div>
+  </header>
+
+  <main>
+    <section>
+      <h2>Key Features</h2>
+      <ul>
+        <li><strong>Preserves Stock Vendor &amp; Kernel:</strong> Keeps stock <code>boot</code>, <code>vendor</code>, <code>vendor_dlkm</code>, and <code>odm_dlkm</code> intact while building release-signed LineageOS 20.0 <code>system</code>, <code>product</code>, and Lineage Recovery (<code>vendor_boot</code>).</li>
+        <li><strong>Display Density Tuning:</strong> 192 dpi default with a 4-step Display Size slider (168 / 192 / 216 / 240 dpi) and direct Manual DPI input (168–240 dpi).</li>
+        <li><strong>OS-Level Capacitive Keypad Touch Modes:</strong> IME-agnostic Scroll, DPAD, Touchpad, and Off modes for <code>hyn2_ts_pad</code>, physical-key cooldown (0–3000 ms), typing-state behavior, Settings UI under System &gt; Buttons, and a Keypad Touch Quick Settings tile.</li>
+        <li><strong>System Navigation Off Mode:</strong> Hide the navigation bar and disable edge/bottom gestures for hardware-key navigation.</li>
+        <li><strong>Square Panel &amp; 9:16 Quick Settings Tile:</strong> Full 720x672 native rendering without letterboxing plus a one-tap 9:16 screen mode tile.</li>
+        <li><strong>Optional Physical QWERTY IME:</strong> <code>Q100PhysicalIme.apk</code> supporting Korean (2-beolsik Hangul) and English hardware typing with zero-height soft keyboard mode.</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Hardware Summary</h2>
+      <ul>
+        <li>SoC: MediaTek MT6789 (Helio G99)</li>
+        <li>Display: 720x672 square panel (192 dpi default)</li>
+        <li>Keyboard: <code>aw9523b-key</code> 4-row 35-key physical QWERTY with backlight control</li>
+        <li>Touchpad: <code>hyn2_ts_pad</code> capacitive touch over physical keypad</li>
+        <li>Connectivity: VoLTE/IMS and ST21NFC upper-OS integration</li>
+      </ul>
+    </section>
+
+    <section>
+      <h2>Installation &amp; Source Build</h2>
+      <p>Full flashing steps, SHA-256 verification instructions, pinned LineageOS 20.0 manifest, and source build commands are documented in the <a href="https://github.com/TrissElan/uniwa-q100-lineage-20#readme">repository README</a>.</p>
+    </section>
+  </main>
+
+  <footer>
+    <p>UNIWA Q100 LineageOS 20.0 &middot; <a href="https://github.com/TrissElan/uniwa-q100-lineage-20">TrissElan/uniwa-q100-lineage-20</a></p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,300 @@
+diff --git a/res/values-ko/strings.xml b/res/values-ko/strings.xml
+index 7dca85a..3a4b5c6 100644
+--- a/res/values-ko/strings.xml
++++ b/res/values-ko/strings.xml
+@@ -551,4 +551,20 @@
+     <string name="sms_security_check_limit_summary">앱은 확인을 요청하기 전까지 1분 내에 %s개의 메시지만 보낼 수 있습니다.</string>
+     <string name="sms_security_check_limit_summary_none">앱은 어떤 메시지도 확인 없이 보낼 수 없습니다.</string>
+     <string name="sms_security_check_limit_always_confirm">항상 확인</string>
++
++    <!-- Keypad touch -->
++    <string name="keypad_touch_category_title">키패드 터치</string>
++    <string name="q100_pad_mode_title">터치 모드</string>
++    <string name="q100_pad_mode_scroll">스크롤</string>
++    <string name="q100_pad_mode_dpad">방향키</string>
++    <string name="q100_pad_mode_touchpad">터치패드</string>
++    <string name="q100_pad_mode_off">끄기</string>
++    <string name="q100_pad_ime_mode_title">입력 중 동작</string>
++    <string name="q100_pad_ime_mode_block">차단</string>
++    <string name="q100_pad_ime_mode_dpad">방향키</string>
++    <string name="q100_pad_ime_mode_keep">현재 모드 유지</string>
++    <string name="q100_pad_cooldown_title">키 입력 후 차단 시간</string>
++    <string name="q100_pad_cooldown_summary">%1$d ms</string>
++    <string name="q100_pad_cooldown_dialog_message">물리 키를 누른 뒤 키패드 터치를 차단할 시간을 입력하세요 (%1$d~%2$d ms).</string>
++    <string name="q100_pad_cooldown_invalid">%1$d~%2$d 사이의 숫자를 입력하세요.</string>
+ </resources>
+diff --git a/res/values/arrays.xml b/res/values/arrays.xml
+index 27faf7f..8c9d0e1 100644
+--- a/res/values/arrays.xml
++++ b/res/values/arrays.xml
+@@ -495,4 +495,29 @@
+         <item>1</item>
+         <item>0</item>
+     </string-array>
++
++    <!-- Keypad touch -->
++    <string-array name="q100_pad_mode_entries" translatable="false">
++        <item>@string/q100_pad_mode_scroll</item>
++        <item>@string/q100_pad_mode_dpad</item>
++        <item>@string/q100_pad_mode_touchpad</item>
++        <item>@string/q100_pad_mode_off</item>
++    </string-array>
++    <string-array name="q100_pad_mode_values" translatable="false">
++        <item>0</item>
++        <item>1</item>
++        <item>2</item>
++        <item>3</item>
++    </string-array>
++
++    <string-array name="q100_pad_ime_mode_entries" translatable="false">
++        <item>@string/q100_pad_ime_mode_block</item>
++        <item>@string/q100_pad_ime_mode_dpad</item>
++        <item>@string/q100_pad_ime_mode_keep</item>
++    </string-array>
++    <string-array name="q100_pad_ime_mode_values" translatable="false">
++        <item>0</item>
++        <item>1</item>
++        <item>2</item>
++    </string-array>
+ </resources>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index 52c07ed..9a0b1c2 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -702,4 +702,20 @@
+     <string name="sms_security_check_limit_summary">Apps can send %s messages in 1 minute before requiring confirmation</string>
+     <string name="sms_security_check_limit_summary_none">Apps are not allowed to send any messages without confirmation</string>
+     <string name="sms_security_check_limit_always_confirm">Always confirm</string>
++
++    <!-- Keypad touch -->
++    <string name="keypad_touch_category_title">Keypad touch</string>
++    <string name="q100_pad_mode_title">Touch mode</string>
++    <string name="q100_pad_mode_scroll">Scroll</string>
++    <string name="q100_pad_mode_dpad">DPAD</string>
++    <string name="q100_pad_mode_touchpad">Touchpad</string>
++    <string name="q100_pad_mode_off">Off</string>
++    <string name="q100_pad_ime_mode_title">While typing</string>
++    <string name="q100_pad_ime_mode_block">Block</string>
++    <string name="q100_pad_ime_mode_dpad">DPAD</string>
++    <string name="q100_pad_ime_mode_keep">Keep current mode</string>
++    <string name="q100_pad_cooldown_title">Key cooldown</string>
++    <string name="q100_pad_cooldown_summary">%1$d ms</string>
++    <string name="q100_pad_cooldown_dialog_message">Block keypad touch for this duration after pressing a physical key (%1$d\u2013%2$d ms).</string>
++    <string name="q100_pad_cooldown_invalid">Enter a value between %1$d and %2$d.</string>
+ </resources>
+diff --git a/res/xml/button_settings.xml b/res/xml/button_settings.xml
+index bcf0610..6d7e8f9 100644
+--- a/res/xml/button_settings.xml
++++ b/res/xml/button_settings.xml
+@@ -30,6 +30,32 @@
+         android:entryValues="@array/keyboard_backlight_timeout_values"
+         android:persistent="false" />
+ 
++    <PreferenceCategory
++        android:key="keypad_touch_category"
++        android:title="@string/keypad_touch_category_title" >
++
++        <ListPreference
++            android:key="q100_pad_mode"
++            android:title="@string/q100_pad_mode_title"
++            android:dialogTitle="@string/q100_pad_mode_title"
++            android:entries="@array/q100_pad_mode_entries"
++            android:entryValues="@array/q100_pad_mode_values"
++            android:persistent="false" />
++
++        <ListPreference
++            android:key="q100_pad_ime_mode"
++            android:title="@string/q100_pad_ime_mode_title"
++            android:dialogTitle="@string/q100_pad_ime_mode_title"
++            android:entries="@array/q100_pad_ime_mode_entries"
++            android:entryValues="@array/q100_pad_ime_mode_values"
++            android:persistent="false" />
++
++        <Preference
++            android:key="q100_pad_cooldown_ms"
++            android:title="@string/q100_pad_cooldown_title"
++            android:persistent="false" />
++    </PreferenceCategory>
++
+     <PreferenceCategory
+         android:key="navigation_bar_category"
+         android:title="@string/navigation_bar_category" >
+diff --git a/src/org/lineageos/lineageparts/input/ButtonSettings.java b/src/org/lineageos/lineageparts/input/ButtonSettings.java
+index 2910be6..4f5a6b7 100644
+--- a/src/org/lineageos/lineageparts/input/ButtonSettings.java
++++ b/src/org/lineageos/lineageparts/input/ButtonSettings.java
+@@ -16,7 +16,11 @@ import android.content.Context;
+ import android.content.Intent;
+ import android.content.pm.PackageManager;
+ import android.content.pm.ResolveInfo;
++import android.text.InputType;
+ import android.text.TextUtils;
++import android.widget.EditText;
++import android.widget.FrameLayout;
++import android.widget.Toast;
+ import java.util.Collections;
+ import java.util.Comparator;
+ import android.content.om.IOverlayManager;
+@@ -66,6 +70,12 @@ public class ButtonSettings extends SettingsPreferenceFragment
+     private static final String TAG = "SystemSettings";
+ 
+     private static final String KEY_BUTTON_BACKLIGHT = "button_backlight";
++    private static final String KEY_Q100_PAD_MODE = "q100_pad_mode";
++    private static final String KEY_Q100_PAD_IME_MODE = "q100_pad_ime_mode";
++    private static final String KEY_Q100_PAD_COOLDOWN_MS = "q100_pad_cooldown_ms";
++    private static final int Q100_PAD_COOLDOWN_MIN_MS = 0;
++    private static final int Q100_PAD_COOLDOWN_MAX_MS = 3000;
++    private static final int Q100_PAD_COOLDOWN_DEFAULT_MS = 500;
+     private static final String KEY_BACK_WAKE_SCREEN = "back_wake_screen";
+     private static final String KEY_CAMERA_LAUNCH = "camera_launch";
+     private static final String KEY_CAMERA_SLEEP_ON_RELEASE = "camera_sleep_on_release";
+@@ -122,6 +132,9 @@ public class ButtonSettings extends SettingsPreferenceFragment
+     private static final String CATEGORY_EXTRAS = "extras_category";
+ 
+     private ListPreference mButtonBacklight;
++    private ListPreference mQ100PadMode;
++    private ListPreference mQ100PadImeMode;
++    private Preference mQ100PadCooldown;
+     private ListPreference mBackLongPressAction;
+     private ListPreference mHomeLongPressAction;
+     private ListPreference mHomeDoubleTapAction;
+@@ -466,6 +479,17 @@ public class ButtonSettings extends SettingsPreferenceFragment
+             mButtonBacklight.setOnPreferenceChangeListener(this);
+         }
+ 
++        mQ100PadMode = findPreference(KEY_Q100_PAD_MODE);
++        if (mQ100PadMode != null) {
++            mQ100PadMode.setOnPreferenceChangeListener(this);
++        }
++        mQ100PadImeMode = findPreference(KEY_Q100_PAD_IME_MODE);
++        if (mQ100PadImeMode != null) {
++            mQ100PadImeMode.setOnPreferenceChangeListener(this);
++        }
++        mQ100PadCooldown = findPreference(KEY_Q100_PAD_COOLDOWN_MS);
++        updateQ100PadPreferences();
++
+         if (mCameraWakeScreen != null) {
+             if (mCameraSleepOnRelease != null && !res.getBoolean(
+                     org.lineageos.platform.internal.R.bool.config_singleStageCameraKey)) {
+@@ -625,6 +651,8 @@ public class ButtonSettings extends SettingsPreferenceFragment
+                 (incallHomeBehavior == LineageSettings.Secure.RING_HOME_BUTTON_BEHAVIOR_ANSWER);
+             mHomeAnswerCall.setChecked(homeButtonAnswersCall);
+         }
++
++        updateQ100PadPreferences();
+     }
+ 
+     private ListPreference initList(String key, Action value) {
+@@ -803,6 +831,24 @@ public class ButtonSettings extends SettingsPreferenceFragment
+                 mButtonBacklight.setSummary(mButtonBacklight.getEntries()[idx]);
+             }
+             return true;
++        } else if (preference == mQ100PadMode) {
++            String value = (String) newValue;
++            Settings.Secure.putIntForUser(getContentResolver(), KEY_Q100_PAD_MODE,
++                    Integer.parseInt(value), UserHandle.USER_CURRENT);
++            int idx = mQ100PadMode.findIndexOfValue(value);
++            if (idx >= 0) {
++                mQ100PadMode.setSummary(mQ100PadMode.getEntries()[idx]);
++            }
++            return true;
++        } else if (preference == mQ100PadImeMode) {
++            String value = (String) newValue;
++            Settings.Secure.putIntForUser(getContentResolver(), KEY_Q100_PAD_IME_MODE,
++                    Integer.parseInt(value), UserHandle.USER_CURRENT);
++            int idx = mQ100PadImeMode.findIndexOfValue(value);
++            if (idx >= 0) {
++                mQ100PadImeMode.setSummary(mQ100PadImeMode.getEntries()[idx]);
++            }
++            return true;
+         } else if (preference == mEdgeLongSwipeAction) {
+             handleListChange(mEdgeLongSwipeAction, newValue,
+                     LineageSettings.System.KEY_EDGE_LONG_SWIPE_ACTION);
+@@ -986,6 +1032,10 @@ public class ButtonSettings extends SettingsPreferenceFragment
+ 
+     @Override
+     public boolean onPreferenceTreeClick(Preference preference) {
++        if (preference == mQ100PadCooldown) {
++            showQ100PadCooldownDialog();
++            return true;
++        }
+         if (preference == mSwapVolumeButtons) {
+             int value;
+ 
+@@ -1034,6 +1083,76 @@ public class ButtonSettings extends SettingsPreferenceFragment
+         return super.onPreferenceTreeClick(preference);
+     }
+ 
++    private void updateQ100PadPreferences() {
++        final ContentResolver resolver = getContentResolver();
++        if (mQ100PadMode != null) {
++            int mode = Settings.Secure.getIntForUser(resolver, KEY_Q100_PAD_MODE, 0,
++                    UserHandle.USER_CURRENT);
++            String modeVal = Integer.toString(Math.max(0, Math.min(3, mode)));
++            mQ100PadMode.setValue(modeVal);
++            mQ100PadMode.setSummary(mQ100PadMode.getEntry());
++        }
++        if (mQ100PadImeMode != null) {
++            int imeMode = Settings.Secure.getIntForUser(resolver, KEY_Q100_PAD_IME_MODE, 0,
++                    UserHandle.USER_CURRENT);
++            String imeVal = Integer.toString(Math.max(0, Math.min(2, imeMode)));
++            mQ100PadImeMode.setValue(imeVal);
++            mQ100PadImeMode.setSummary(mQ100PadImeMode.getEntry());
++        }
++        if (mQ100PadCooldown != null) {
++            int cooldownMs = Settings.Secure.getIntForUser(resolver, KEY_Q100_PAD_COOLDOWN_MS,
++                    Q100_PAD_COOLDOWN_DEFAULT_MS, UserHandle.USER_CURRENT);
++            cooldownMs = Math.max(Q100_PAD_COOLDOWN_MIN_MS,
++                    Math.min(Q100_PAD_COOLDOWN_MAX_MS, cooldownMs));
++            mQ100PadCooldown.setSummary(getString(R.string.q100_pad_cooldown_summary, cooldownMs));
++        }
++    }
++
++    private void showQ100PadCooldownDialog() {
++        final Context context = requireContext();
++        final int currentMs = Settings.Secure.getIntForUser(getContentResolver(),
++                KEY_Q100_PAD_COOLDOWN_MS, Q100_PAD_COOLDOWN_DEFAULT_MS, UserHandle.USER_CURRENT);
++        final EditText input = new EditText(context);
++        input.setInputType(InputType.TYPE_CLASS_NUMBER);
++        input.setSingleLine(true);
++        final String currentText = Integer.toString(currentMs);
++        input.setText(currentText);
++        input.setSelection(currentText.length());
++
++        final int padPx = Math.round(24 * context.getResources().getDisplayMetrics().density);
++        final FrameLayout container = new FrameLayout(context);
++        container.setPadding(padPx, padPx / 3, padPx, 0);
++        container.addView(input);
++
++        new AlertDialog.Builder(context)
++                .setTitle(R.string.q100_pad_cooldown_title)
++                .setMessage(getString(R.string.q100_pad_cooldown_dialog_message,
++                        Q100_PAD_COOLDOWN_MIN_MS, Q100_PAD_COOLDOWN_MAX_MS))
++                .setView(container)
++                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
++                    int ms;
++                    try {
++                        ms = Integer.parseInt(input.getText().toString().trim());
++                    } catch (NumberFormatException e) {
++                        Toast.makeText(context, getString(R.string.q100_pad_cooldown_invalid,
++                                Q100_PAD_COOLDOWN_MIN_MS, Q100_PAD_COOLDOWN_MAX_MS),
++                                Toast.LENGTH_SHORT).show();
++                        return;
++                    }
++                    if (ms < Q100_PAD_COOLDOWN_MIN_MS || ms > Q100_PAD_COOLDOWN_MAX_MS) {
++                        Toast.makeText(context, getString(R.string.q100_pad_cooldown_invalid,
++                                Q100_PAD_COOLDOWN_MIN_MS, Q100_PAD_COOLDOWN_MAX_MS),
++                                Toast.LENGTH_SHORT).show();
++                        return;
++                    }
++                    Settings.Secure.putIntForUser(getContentResolver(), KEY_Q100_PAD_COOLDOWN_MS,
++                            ms, UserHandle.USER_CURRENT);
++                    updateQ100PadPreferences();
++                })
++                .setNegativeButton(android.R.string.cancel, null)
++                .show();
++    }
++
+     private void handleTogglePowerButtonEndsCallPreferenceClick() {
+         Settings.Secure.putInt(getContentResolver(),
+                 Settings.Secure.INCALL_POWER_BUTTON_BEHAVIOR, (mPowerEndCall.isChecked()

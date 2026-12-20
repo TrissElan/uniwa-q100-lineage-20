@@ -1,0 +1,150 @@
+diff --git a/res/values-ko/strings.xml b/res/values-ko/strings.xml
+index c3e91a0..9f1e2d3 100644
+--- a/res/values-ko/strings.xml
++++ b/res/values-ko/strings.xml
+@@ -5096,6 +5096,8 @@
+     <string name="edge_to_edge_navigation_summary" msgid="8497033810637690561">"홈으로 이동하려면 화면 하단에서 위로 스와이프합니다. 앱을 전환하려면 아래에서 위로 스와이프하고 잠시 기다린 다음 손가락을 뗍니다. 뒤로 돌아가려면 왼쪽 또는 오른쪽 가장자리에서 스와이프합니다."</string>
+     <string name="legacy_navigation_title" msgid="7877402855994423727">"3버튼 탐색"</string>
+     <string name="legacy_navigation_summary" msgid="5905301067778326433">"화면 하단의 버튼을 사용하여 뒤로 돌아가거나 홈으로 이동하거나 앱을 전환합니다."</string>
++    <string name="hidden_navigation_title">"사용 안 함"</string>
++    <string name="hidden_navigation_summary">"화면 하단 탐색 바와 모든 화면 제스처를 끄고 물리 키만 사용합니다."</string>
+     <string name="keywords_system_navigation" msgid="3131782378486554934">"시스템 탐색, 2버튼 탐색, 3버튼 탐색, 동작 탐색, 스와이프"</string>
+     <string name="gesture_not_supported_dialog_message" msgid="5316512246119347889">"기본 홈 앱(<xliff:g id="DEFAULT_HOME_APP">%s</xliff:g>)에서 지원하지 않는 기능입니다."</string>
+     <string name="gesture_not_supported_positive_button" msgid="7909969459977021893">"기본 홈 앱 전환"</string>
+diff --git a/res/values/strings.xml b/res/values/strings.xml
+index f4a71c2..a1b2c3d 100644
+--- a/res/values/strings.xml
++++ b/res/values/strings.xml
+@@ -12236,6 +12236,11 @@
+     <!-- Summary text for 3-button navigation  [CHAR LIMIT=NONE] -->
+     <string name="legacy_navigation_summary">Go back, Home, and switch apps with buttons at the bottom of your screen.</string>
+ 
++    <!-- Title text for disabled system navigation [CHAR LIMIT=60] -->
++    <string name="hidden_navigation_title">Off</string>
++    <!-- Summary text for disabled system navigation [CHAR LIMIT=NONE] -->
++    <string name="hidden_navigation_summary">Hide the navigation bar and disable screen gestures to use physical keys only.</string>
++
+     <!-- Search keywords for System Navigation settings. [CHAR_LIMIT=NONE]-->
+     <string name="keywords_system_navigation">system navigation, 2 button navigation, 3 button navigation, gesture navigation, swipe</string>
+ 
+diff --git a/src/com/android/settings/gestures/SystemNavigationGestureSettings.java b/src/com/android/settings/gestures/SystemNavigationGestureSettings.java
+index 4b5c6d7..7e8f9a0 100644
+--- a/src/com/android/settings/gestures/SystemNavigationGestureSettings.java
++++ b/src/com/android/settings/gestures/SystemNavigationGestureSettings.java
+@@ -73,6 +73,8 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment i
+     static final String KEY_SYSTEM_NAV_2BUTTONS = "system_nav_2buttons";
+     @VisibleForTesting
+     static final String KEY_SYSTEM_NAV_GESTURAL = "system_nav_gestural";
++    @VisibleForTesting
++    static final String KEY_SYSTEM_NAV_HIDDEN = "system_nav_hidden";
+ 
+     public static final String PREF_KEY_SUGGESTION_COMPLETE =
+             "pref_system_navigation_suggestion_complete";
+@@ -214,6 +216,10 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment i
+                     c.getText(R.string.legacy_navigation_summary),
+                     KEY_SYSTEM_NAV_3BUTTONS, true /* enabled */));
+         }
++        candidates.add(new CandidateInfoExtra(
++                c.getText(R.string.hidden_navigation_title),
++                c.getText(R.string.hidden_navigation_summary),
++                KEY_SYSTEM_NAV_HIDDEN, true /* enabled */));
+ 
+         return candidates;
+     }
+@@ -225,7 +231,16 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment i
+ 
+     @Override
+     protected boolean setDefaultKey(String key) {
+-        setCurrentSystemNavigationMode(mOverlayManager, key);
++        if (KEY_SYSTEM_NAV_HIDDEN.equals(key)) {
++            // Switch to 3-button overlay so launcher disposes the bottom swipe-up input monitor.
++            setCurrentSystemNavigationMode(mOverlayManager, KEY_SYSTEM_NAV_3BUTTONS);
++            Settings.Secure.putInt(getContext().getContentResolver(),
++                    SystemNavigationPreferenceController.SETTING_Q100_HIDE_NAVBAR, 1);
++        } else {
++            Settings.Secure.putInt(getContext().getContentResolver(),
++                    SystemNavigationPreferenceController.SETTING_Q100_HIDE_NAVBAR, 0);
++            setCurrentSystemNavigationMode(mOverlayManager, key);
++        }
+         setIllustrationVideo(mVideoPreference, key);
+         setGestureNavigationTutorialDialog(key);
+         return true;
+@@ -254,7 +270,9 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment i
+ 
+     @VisibleForTesting
+     static String getCurrentSystemNavigationMode(Context context) {
+-        if (SystemNavigationPreferenceController.isGestureNavigationEnabled(context)) {
++        if (SystemNavigationPreferenceController.isNavigationHidden(context)) {
++            return KEY_SYSTEM_NAV_HIDDEN;
++        } else if (SystemNavigationPreferenceController.isGestureNavigationEnabled(context)) {
+             return KEY_SYSTEM_NAV_GESTURAL;
+         } else if (SystemNavigationPreferenceController.is2ButtonNavigationEnabled(context)) {
+             return KEY_SYSTEM_NAV_2BUTTONS;
+@@ -297,6 +314,9 @@ public class SystemNavigationGestureSettings extends RadioButtonPickerFragment i
+             case KEY_SYSTEM_NAV_3BUTTONS:
+                 videoPref.setLottieAnimationResId(R.raw.lottie_system_nav_3_button);
+                 break;
++            case KEY_SYSTEM_NAV_HIDDEN:
++                videoPref.setLottieAnimationResId(R.raw.lottie_system_nav_3_button);
++                break;
+         }
+     }
+ 
+diff --git a/src/com/android/settings/gestures/SystemNavigationPreferenceController.java b/src/com/android/settings/gestures/SystemNavigationPreferenceController.java
+index dea325e..b2c3d4e 100644
+--- a/src/com/android/settings/gestures/SystemNavigationPreferenceController.java
++++ b/src/com/android/settings/gestures/SystemNavigationPreferenceController.java
+@@ -25,6 +25,7 @@ import android.content.Context;
+ import android.content.Intent;
+ import android.content.pm.PackageManager;
+ import android.os.RemoteException;
++import android.provider.Settings;
+ import android.view.Display;
+ import android.view.IWindowManager;
+ import android.view.WindowManagerGlobal;
+@@ -35,6 +36,7 @@ import com.android.settings.core.BasePreferenceController;
+ public class SystemNavigationPreferenceController extends BasePreferenceController {
+ 
+     static final String PREF_KEY_SYSTEM_NAVIGATION = "gesture_system_navigation";
++    static final String SETTING_Q100_HIDE_NAVBAR = "q100_hide_navbar";
+     private static final String ACTION_QUICKSTEP = "android.intent.action.QUICKSTEP_SERVICE";
+ 
+     public SystemNavigationPreferenceController(Context context, String key) {
+@@ -48,7 +50,9 @@ public class SystemNavigationPreferenceController extends BasePreferenceController
+ 
+     @Override
+     public CharSequence getSummary() {
+-        if (isGestureNavigationEnabled(mContext)) {
++        if (isNavigationHidden(mContext)) {
++            return mContext.getText(R.string.hidden_navigation_title);
++        } else if (isGestureNavigationEnabled(mContext)) {
+             return mContext.getText(R.string.edge_to_edge_navigation_title);
+         } else if (is2ButtonNavigationEnabled(mContext)) {
+             return mContext.getText(R.string.swipe_up_to_switch_apps_title);
+@@ -68,6 +72,11 @@ public class SystemNavigationPreferenceController extends BasePreferenceController
+         } catch (RemoteException ex) {
+             // no window manager? good luck with that
+         }
++        if (!hasNavigationBar && isNavigationHidden(context)) {
++            hasNavigationBar = context.getResources().getBoolean(
++                    com.android.internal.R.bool.config_showNavigationBar);
++        }
++
+         // Skip if the swipe up settings are not available
+         // or if on-screen navbar is disabled (for devices with hardware keys)
+         if (!configEnabled || !hasNavigationBar) {
+@@ -110,7 +119,13 @@ public class SystemNavigationPreferenceController extends BasePreferenceController
+     }
+ 
+     static boolean isGestureNavigationEnabled(Context context) {
+-        return NAV_BAR_MODE_GESTURAL == context.getResources().getInteger(
++        return !isNavigationHidden(context)
++                && NAV_BAR_MODE_GESTURAL == context.getResources().getInteger(
+                 com.android.internal.R.integer.config_navBarInteractionMode);
+     }
++
++    static boolean isNavigationHidden(Context context) {
++        return Settings.Secure.getInt(context.getContentResolver(),
++                SETTING_Q100_HIDE_NAVBAR, 0) == 1;
++    }
+ }

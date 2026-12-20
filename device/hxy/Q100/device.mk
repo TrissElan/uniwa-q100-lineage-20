@@ -16,7 +16,7 @@ PRODUCT_BUILD_USERDATA_IMAGE := false
 DISABLE_ARTIFACT_PATH_REQUIREMENTS := true
 PRODUCT_BROKEN_VERIFY_USES_LIBRARIES := true
 
-# Display density (720x672, 240dpi = hdpi)
+# Display density (720x672, 192dpi default; 168/192/216/240 slider)
 PRODUCT_AAPT_CONFIG := normal
 PRODUCT_AAPT_PREF_CONFIG := hdpi
 
@@ -24,7 +24,7 @@ PRODUCT_AAPT_PREF_CONFIG := hdpi
 PRODUCT_PRODUCT_PROPERTIES += \
     ro.apex.updatable=true \
     ro.telephony.sim.count=2 \
-    ro.sf.lcd_density=240 \
+    ro.sf.lcd_density=192 \
     ro.crypto.metadata_init_delete_all_keys.enabled=false
 
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \

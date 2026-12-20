@@ -30,6 +30,12 @@ PATCH_ENTRIES=(
   "packages/apps/Settings|17_packages-apps-Settings_q100-hide-2button-nav.patch"
   "frameworks/base|18_frameworks-base_q100-default-rotation-angles.patch"
   "frameworks/base|19_frameworks-base_q100-native-panel-fill.patch"
+  "packages/apps/Settings|20_packages-apps-Settings_q100-manual-dpi.patch"
+  "packages/apps/Settings|21_packages-apps-Settings_q100-nav-off-option.patch"
+  "frameworks/native|22_frameworks-native_q100-keypad-touch-modes.patch"
+  "frameworks/base|23_frameworks-base_q100-keypad-touch-service.patch"
+  "packages/apps/LineageParts|24_LineageParts_q100-keypad-touch-settings.patch"
+  "frameworks/base|25_frameworks-base_q100-nav-off-safe.patch"
 )
 
 # Pre-flight path verification

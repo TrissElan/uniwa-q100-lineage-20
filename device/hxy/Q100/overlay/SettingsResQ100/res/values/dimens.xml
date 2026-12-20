@@ -6,4 +6,8 @@
     <dimen name="search_bar_margin">8dp</dimen>
     <dimen name="settingslib_toolbar_layout_height">120dp</dimen>
     <dimen name="settingslib_scrim_visible_height_trigger">90dp</dimen>
+    <!-- 4-step display size slider for 192dpi default: 168 / 192 / 216 / 240 -->
+    <fraction name="display_density_min_scale">87.5%</fraction>
+    <fraction name="display_density_max_scale">125%</fraction>
+    <fraction name="display_density_min_scale_interval">10%</fraction>
 </resources>

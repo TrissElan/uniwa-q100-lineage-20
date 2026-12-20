@@ -1,0 +1,279 @@
+diff --git a/core/java/android/hardware/input/InputManagerInternal.java b/core/java/android/hardware/input/InputManagerInternal.java
+index 1a2b3c4..5d6e7f8 100644
+--- a/core/java/android/hardware/input/InputManagerInternal.java
++++ b/core/java/android/hardware/input/InputManagerInternal.java
+@@ -140,4 +140,7 @@ public abstract class InputManagerInternal {
+      * canceled for all other channels.
+      */
+     public abstract void pilferPointers(IBinder token);
++
++    /** Notify input reader whether a text editor is currently active for Q100 keypad touch. */
++    public abstract void setQ100ImeActive(boolean active);
+ }
+diff --git a/services/core/java/com/android/server/input/InputManagerService.java b/services/core/java/com/android/server/input/InputManagerService.java
+index 2b3c4d5..6e7f8a9 100644
+--- a/services/core/java/com/android/server/input/InputManagerService.java
++++ b/services/core/java/com/android/server/input/InputManagerService.java
+@@ -495,6 +495,7 @@ public class InputManagerService extends IInputManager.Stub
+         registerMaximumObscuringOpacityForTouchSettingObserver();
+         registerBlockUntrustedTouchesModeSettingObserver();
+         registerVolumeKeysRotationSettingObserver();
++        registerQ100PadSettingsObserver();
+ 
+         mContext.registerReceiver(new BroadcastReceiver() {
+             @Override
+@@ -504,6 +505,7 @@ public class InputManagerService extends IInputManager.Stub
+                 updateAccessibilityLargePointerFromSettings();
+                 updateDeepPressStatusFromSettings("user switched");
+                 updateVolumeKeysRotationFromSettings();
++                updateQ100PadConfigFromSettings();
+             }
+         }, new IntentFilter(Intent.ACTION_USER_SWITCHED), null, mHandler);
+ 
+@@ -514,6 +516,7 @@ public class InputManagerService extends IInputManager.Stub
+         updateMaximumObscuringOpacityForTouchFromSettings();
+         updateBlockUntrustedTouchesModeFromSettings();
+         updateVolumeKeysRotationFromSettings();
++        updateQ100PadConfigFromSettings();
+     }
+ 
+     // TODO(BT) Pass in parameter for bluetooth system
+@@ -2175,6 +2178,59 @@ public class InputManagerService extends IInputManager.Stub
+         return result;
+     }
+ 
++    private final Object mQ100PadLock = new Object();
++    private int mQ100PadMode = 0;
++    private int mQ100PadImeMode = 0;
++    private int mQ100PadCooldownMs = 500;
++    private boolean mQ100ImeActive = false;
++
++    private void pushQ100PadConfigLocked() {
++        mNative.setQ100PadConfig(mQ100PadMode, mQ100PadImeMode, mQ100PadCooldownMs, mQ100ImeActive);
++    }
++
++    private void updateQ100PadConfigFromSettings() {
++        final int mode = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                "q100_pad_mode", 0, UserHandle.USER_CURRENT);
++        final int imeMode = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                "q100_pad_ime_mode", 0, UserHandle.USER_CURRENT);
++        final int cooldownMs = Settings.Secure.getIntForUser(mContext.getContentResolver(),
++                "q100_pad_cooldown_ms", 500, UserHandle.USER_CURRENT);
++        synchronized (mQ100PadLock) {
++            mQ100PadMode = Math.max(0, Math.min(3, mode));
++            mQ100PadImeMode = Math.max(0, Math.min(2, imeMode));
++            mQ100PadCooldownMs = Math.max(0, Math.min(10000, cooldownMs));
++            pushQ100PadConfigLocked();
++        }
++    }
++
++    private void registerQ100PadSettingsObserver() {
++        final ContentObserver observer = new ContentObserver(mHandler) {
++            @Override
++            public void onChange(boolean selfChange) {
++                updateQ100PadConfigFromSettings();
++            }
++        };
++        mContext.getContentResolver().registerContentObserver(
++                Settings.Secure.getUriFor("q100_pad_mode"), false, observer,
++                UserHandle.USER_ALL);
++        mContext.getContentResolver().registerContentObserver(
++                Settings.Secure.getUriFor("q100_pad_ime_mode"), false, observer,
++                UserHandle.USER_ALL);
++        mContext.getContentResolver().registerContentObserver(
++                Settings.Secure.getUriFor("q100_pad_cooldown_ms"), false, observer,
++                UserHandle.USER_ALL);
++    }
++
++    private void setQ100ImeActiveInternal(boolean active) {
++        synchronized (mQ100PadLock) {
++            if (mQ100ImeActive == active) {
++                return;
++            }
++            mQ100ImeActive = active;
++            pushQ100PadConfigLocked();
++        }
++    }
++
+     // Binder call
+     @Override
+     public void vibrate(int deviceId, VibrationEffect effect, IBinder token) {
+@@ -3831,6 +3889,11 @@ public class InputManagerService extends IInputManager.Stub
+         public void pilferPointers(IBinder token) {
+             mNative.pilferPointers(token);
+         }
++
++        @Override
++        public void setQ100ImeActive(boolean active) {
++            setQ100ImeActiveInternal(active);
++        }
+     }
+ 
+     @Override
+diff --git a/services/core/java/com/android/server/input/NativeInputManagerService.java b/services/core/java/com/android/server/input/NativeInputManagerService.java
+index 3c4d5e6..7f8a9b0 100644
+--- a/services/core/java/com/android/server/input/NativeInputManagerService.java
++++ b/services/core/java/com/android/server/input/NativeInputManagerService.java
+@@ -115,6 +115,8 @@ public interface NativeInputManagerService {
+ 
+     void setVolumeKeysRotation(int mode);
+ 
++    void setQ100PadConfig(int mode, int imeMode, int cooldownMs, boolean imeActive);
++
+     void setInteractive(boolean interactive);
+ 
+     void reloadCalibration();
+@@ -297,6 +299,9 @@ public interface NativeInputManagerService {
+         @Override
+         public native void setVolumeKeysRotation(int mode);
+ 
++        @Override
++        public native void setQ100PadConfig(int mode, int imeMode, int cooldownMs, boolean imeActive);
++
+         @Override
+         public native void setInteractive(boolean interactive);
+ 
+diff --git a/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java b/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
+index 4d5e6f7..8a9b0c1 100644
+--- a/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
++++ b/services/core/java/com/android/server/inputmethod/InputMethodManagerService.java
+@@ -2615,6 +2615,7 @@ public class InputMethodManagerService extends IInputMethodManager.Stub
+             mCurClient.sessionRequested = false;
+             mCurClient.mSessionRequestedForAccessibility = false;
+             mCurClient = null;
++            updateQ100ImeActiveLocked(false);
+             mCurVirtualDisplayToScreenMatrix = null;
+ 
+             mMenuController.hideInputMethodMenuLocked();
+@@ -2845,6 +2846,10 @@ public class InputMethodManagerService extends IInputMethodManager.Stub
+                 getVirtualDisplayToScreenMatrixLocked(cs.selfReportedDisplayId,
+                         mDisplayIdToShowIme);
+         mCurAttribute = attribute;
++        final boolean q100Active = ((startInputFlags & StartInputFlags.IS_TEXT_EDITOR) != 0)
++                && attribute != null
++                && attribute.inputType != android.text.InputType.TYPE_NULL;
++        updateQ100ImeActiveLocked(q100Active);
+ 
+         // If configured, we want to avoid starting up the IME if it is not supposed to be showing
+         if (shouldPreventImeStartupLocked(selectedMethodId, startInputFlags,
+@@ -2852,6 +2857,7 @@ public class InputMethodManagerService extends IInputMethodManager.Stub
+             if (DEBUG) {
+                 Slog.d(TAG, "Avoiding IME startup and unbinding current input method.");
+             }
++            updateQ100ImeActiveLocked(false);
+             invalidateAutofillSessionLocked();
+             mBindingController.unbindCurrentMethod();
+             return InputBindResult.NO_EDITOR;
+@@ -4230,10 +4236,17 @@ public class InputMethodManagerService extends IInputMethodManager.Stub
+                         startInputReason, unverifiedTargetSdkVersion,
+                         imeDispatcher);
+             } else {
++                updateQ100ImeActiveLocked(false);
+                 res = InputBindResult.NULL_EDITOR_INFO;
+             }
+         }
+         return res;
+     }
+ 
++    private void updateQ100ImeActiveLocked(boolean active) {
++        if (mInputManagerInternal != null) {
++            mInputManagerInternal.setQ100ImeActive(active);
++        }
++    }
++
+     @GuardedBy("ImfLock.class")
+diff --git a/services/core/jni/com_android_server_input_InputManagerService.cpp b/services/core/jni/com_android_server_input_InputManagerService.cpp
+index 5e6f7a8..9b0c1d2 100644
+--- a/services/core/jni/com_android_server_input_InputManagerService.cpp
++++ b/services/core/jni/com_android_server_input_InputManagerService.cpp
+@@ -282,6 +282,7 @@ public:
+     void setInputDeviceEnabled(uint32_t deviceId, bool enabled);
+     void setShowTouches(bool enabled);
+     void setVolumeKeysRotation(int mode);
++    void setQ100PadConfig(int32_t mode, int32_t imeMode, int32_t cooldownMs, bool imeActive);
+     void setInteractive(bool interactive);
+     void reloadCalibration();
+     void setPointerIconType(int32_t iconId);
+@@ -379,6 +380,12 @@ private:
+         // Volume keys rotation mode (0 - off, 1 - phone, 2 - tablet)
+         int32_t volumeKeysRotationMode;
+ 
++        // Q100 keypad touch settings and active editor state
++        int32_t q100PadMode;
++        int32_t q100PadImeMode;
++        int32_t q100PadCooldownMs;
++        bool q100ImeActive;
++
+         // Sprite controller singleton, created on first use.
+         sp<SpriteController> spriteController;
+ 
+@@ -423,6 +430,10 @@ NativeInputManager::NativeInputManager(jobject contextObj,
+         mLocked.showTouches = false;
+         mLocked.pointerDisplayId = ADISPLAY_ID_DEFAULT;
+         mLocked.volumeKeysRotationMode = 0;
++        mLocked.q100PadMode = 0;
++        mLocked.q100PadImeMode = 0;
++        mLocked.q100PadCooldownMs = 500;
++        mLocked.q100ImeActive = false;
+     }
+     mInteractive = true;
+ 
+@@ -638,6 +649,10 @@ void NativeInputManager::getReaderConfiguration(InputReaderConfiguration* outCon
+ 
+         outConfig->showTouches = mLocked.showTouches;
+         outConfig->volumeKeysRotationMode = mLocked.volumeKeysRotationMode;
++        outConfig->q100PadMode = mLocked.q100PadMode;
++        outConfig->q100PadImeMode = mLocked.q100PadImeMode;
++        outConfig->q100PadCooldownMs = mLocked.q100PadCooldownMs;
++        outConfig->q100ImeActive = mLocked.q100ImeActive;
+ 
+         outConfig->pointerCaptureRequest = mLocked.pointerCaptureRequest;
+ 
+@@ -1131,6 +1146,26 @@ void NativeInputManager::setVolumeKeysRotation(int mode) {
+             InputReaderConfiguration::CHANGE_VOLUME_KEYS_ROTATION);
+ }
+ 
++void NativeInputManager::setQ100PadConfig(int32_t mode, int32_t imeMode, int32_t cooldownMs,
++                                          bool imeActive) {
++    { // acquire lock
++        AutoMutex _l(mLock);
++
++        if (mLocked.q100PadMode == mode && mLocked.q100PadImeMode == imeMode &&
++            mLocked.q100PadCooldownMs == cooldownMs && mLocked.q100ImeActive == imeActive) {
++            return;
++        }
++
++        mLocked.q100PadMode = mode;
++        mLocked.q100PadImeMode = imeMode;
++        mLocked.q100PadCooldownMs = cooldownMs;
++        mLocked.q100ImeActive = imeActive;
++    } // release lock
++
++    mInputManager->getReader().requestRefreshConfiguration(
++            InputReaderConfiguration::CHANGE_Q100_PAD_CONFIG);
++}
++
+ void NativeInputManager::setInteractive(bool interactive) {
+     mInteractive = interactive;
+ }
+@@ -1902,6 +1938,12 @@ static void nativeSetVolumeKeysRotation(JNIEnv* env, jobject nativeImplObj, int
+     im->setVolumeKeysRotation(mode);
+ }
+ 
++static void nativeSetQ100PadConfig(JNIEnv* env, jobject nativeImplObj, jint mode, jint imeMode,
++                                   jint cooldownMs, jboolean imeActive) {
++    NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
++    im->setQ100PadConfig(mode, imeMode, cooldownMs, imeActive);
++}
++
+ static void nativeSetInteractive(JNIEnv* env, jobject nativeImplObj, jboolean interactive) {
+     NativeInputManager* im = getNativeInputManager(env, nativeImplObj);
+ 
+@@ -2376,6 +2418,7 @@ static const JNINativeMethod gInputManagerMethods[] = {
+         {"setPointerAcceleration", "(F)V", (void*)nativeSetPointerAcceleration},
+         {"setShowTouches", "(Z)V", (void*)nativeSetShowTouches},
+         {"setVolumeKeysRotation", "(I)V", (void*)nativeSetVolumeKeysRotation},
++        {"setQ100PadConfig", "(IIIZ)V", (void*)nativeSetQ100PadConfig},
+         {"setInteractive", "(Z)V", (void*)nativeSetInteractive},
+         {"reloadCalibration", "()V", (void*)nativeReloadCalibration},
+         {"vibrate", "(I[J[III)V", (void*)nativeVibrate},

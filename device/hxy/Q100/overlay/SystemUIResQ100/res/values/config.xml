@@ -9,5 +9,5 @@
     <integer name="quick_settings_max_rows">2</integer>
     <integer name="power_menu_lite_max_columns">2</integer>
     <integer name="power_menu_lite_max_rows">4</integer>
-    <string name="quick_settings_tiles_default" translatable="false">internet,bt,flashlight,dnd,custom(com.q100.screenmode/.ScreenModeTileService),rotation,alarm,airplane,controls,wallet,battery,cast,screenrecord,mictoggle,cameratoggle</string>
+    <string name="quick_settings_tiles_default" translatable="false">internet,bt,flashlight,dnd,custom(com.q100.screenmode/.ScreenModeTileService),custom(com.q100.screenmode/.KeypadTouchTileService),rotation,alarm,airplane,controls,wallet,battery,cast,screenrecord,mictoggle,cameratoggle</string>
 </resources>

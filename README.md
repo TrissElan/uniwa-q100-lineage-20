@@ -204,6 +204,13 @@ unzip -o out/signed_release/signed-img.zip system.img product.img -d out/signed_
 
 Never commit private signing keys (`.pk8`, `.jks`, `.keystore`, `.pem`, `.android-certs`) or device-unique identifiers (IMEI, MAC address, NVRAM dumps) to a public repository.
 
+## Credits
+
+- **Development & Porting**: Built end-to-end with **Gemini 4** models in **Google Antigravity** (device bring-up, AOSP/LineageOS patching, SEPolicy, physical keyboard IME, build automation, and on-device verification).
+- **LineageOS**: [LineageOS 20.0](https://github.com/LineageOS/android) (`lineage-20.0`), [android_device_mediatek_sepolicy_vndr](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr), and [android_hardware_mediatek](https://github.com/LineageOS/android_hardware_mediatek).
+- **MT6789 Device Tree References**: [android_device_xelex_mt6789-common](https://github.com/LineageOS/android_device_xelex_mt6789-common), [android_device_xelex_P26](https://github.com/LineageOS/android_device_xelex_P26), and [android_device_xelex_Q25](https://github.com/LineageOS/android_device_xelex_Q25).
+- **Ecosystem Projects**: [KernelSU](https://github.com/tiann/KernelSU) (GKI 2.0 `android12-5.10.168` root) and [NikGapps](https://nikgapps.com/) (verified Android 13 ARM64 GApps package).
+
 ## Support
 
 If this project is helpful, you can support it via [PayPal](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=WFXTNDJ3LYB2U).

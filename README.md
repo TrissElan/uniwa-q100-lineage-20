@@ -13,6 +13,13 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 - **System navigation "Off" mode**: Option under **Settings -> System -> Gestures -> System navigation** to hide the navigation bar and disable edge/bottom navigation gestures for physical-key operation.
 - **Native 720x672 full-screen rendering & 9:16 Quick Settings tile**: Fills the native square panel without forced letterboxing, while offering a built-in 9:16 toggle tile (`Q100ScreenMode`) for apps that expect a tall viewport.
 
+## Important Notes & Known Behaviors
+
+- **Device Model Identity (`reeder S19 Max Pro S Zoom`)**: To preserve hardware TrustKernel TEE / KeyMint compatibility with the stock firmware, this ROM intentionally keeps the stock build identity (`reeder` / `S19 Max Pro S Zoom`). Seeing `S19 Max Pro S Zoom` in Settings, Google account sign-in alerts, or Play Store device lists is expected.
+- **Stock Firmware Requirement**: Because this ROM keeps the stock `boot`, `vendor`, `vendor_dlkm`, and `odm_dlkm` partitions, it was built and verified against the stock **Android 12 (API 31)** vendor firmware (`vendor.security_patch: 2025-12-05`) and its matching `prebuilt/dtb.img`. Flashing onto a different hardware revision, OEM rebrand, or non-Android-12 stock vendor may cause boot failures or hardware issues.
+- **Physical Keyboard (`aw9523b-key`)**: The system key character map (`aw9523b-key.kcm`) matches the US QWERTY / Q100 printed keycap Alt legends. The default Android behavior that opens the Input Method Picker on `SYM` is disabled in the framework (`patch 12`) so IMEs such as `Q100PhysicalIme.apk` can bind `SYM` directly. Without `Q100PhysicalIme.apk`, `SYM` may do nothing depending on your IME, and non-English accented/diacritic characters require a third-party keyboard app (e.g., Gboard or a dedicated physical keyboard IME).
+- **Hidden Carrier Label**: Carrier names and `No SIM` text are intentionally hidden from the lock screen and Quick Settings (`patch 09`) to save horizontal space on the 720x672 screen. Check **Settings -> Network & internet -> SIMs** for active carrier details when roaming or using Dual SIM.
+
 ## Repository Structure
 
 - `device/hxy/Q100/`: Board and product configuration (`ro.sf.lcd_density=192`), physical keyboard keylayout/keychars/IDC files, `configs/display/display_settings.xml` (`ignoreOrientationRequest=true`), RRO overlays (`FrameworksResQ100`, `SystemUIResQ100`, `SettingsResQ100`, `DialerResQ100`, `TelephonyResQ100`, `CarrierConfigResQ100`, `LineageSDKResQ100`), built-in `packages/Q100ScreenMode` (9:16 Screen Mode and Keypad Touch Quick Settings tiles packaged in `product.img`), SEPolicy, recovery init, and `prebuilt/dtb.img`
@@ -57,7 +64,11 @@ Prebuilt release-key signed images are published under [GitHub Releases](../../r
 
 ## Flashing Prebuilt Releases
 
-> **Warning:** Your bootloader must be unlocked. Back up your stock `boot`, `vendor_boot`, `vbmeta`, `logo`, and `nvram` partitions before flashing.
+> **Warning:**
+> - Your bootloader must be unlocked first (enable **OEM unlocking** in Developer Options and unlock via `fastboot flashing unlock`; unlocking wipes userdata).
+> - **Do NOT relock the bootloader** after flashing this ROM—relocking will prevent booting and can soft-brick the device.
+> - Back up your stock `boot`, `vendor_boot`, `vbmeta`, `logo`, and `nvram` partitions before flashing.
+> - Verify your stock firmware is Android 12 (API 31) vendor before proceeding.
 
 ### 1. Verify Checksums
 
@@ -66,6 +77,8 @@ sha256sum -c SHA256SUMS.txt
 ```
 
 ### 2. Flash Required Partitions
+
+`fastboot flash` targets the currently active A/B slot (`a` or `b`). You can check the active slot with `fastboot getvar current-slot`.
 
 1. Boot into bootloader (`fastboot`) mode and flash `vbmeta` and `vendor_boot` (first-time installation):
    ```bash
@@ -83,9 +96,22 @@ sha256sum -c SHA256SUMS.txt
    fastboot -w
    fastboot reboot
    ```
-   When updating from an existing build of this ROM, omit `fastboot -w`. If you use NikGapps on `/product`, reboot to Lineage Recovery after flashing `product.img` and sideload your NikGapps package again before booting into Android.
+   When updating from an existing build of this ROM, omit `fastboot -w`.
 
-### 3. Optional: Replace Boot Splash (`logo.img`)
+### 3. Optional: Google Apps (GApps)
+
+This ROM ships **without** Google Apps. If you need Google Play Services:
+
+1. After flashing `system.img` and `product.img` (and `fastboot -w` on a clean install), reboot into Lineage Recovery (`fastboot reboot recovery`).
+2. Select **Apply update -> Apply from ADB** and sideload an Android 13 ARM64 GApps package targeting `/product` (verified with `NikGapps-core-arm64-13`):
+   ```bash
+   adb sideload NikGapps-core-arm64-13-*.zip
+   ```
+3. Reboot to system.
+
+Because `lineage_Q100-user` does not run `addon.d` survival scripts, re-sideload your GApps package from Lineage Recovery whenever you update `product.img`.
+
+### 4. Optional: Replace Boot Splash (`logo.img`)
 
 The boot splash is stored in the single MediaTek `logo` partition (`/dev/block/by-name/logo`, 720x672 BGRA frames). Back up your stock `logo` partition first.
 
@@ -95,7 +121,7 @@ fastboot flash logo logo.img
 fastboot reboot
 ```
 
-### 4. Optional: Physical QWERTY IME (`Q100PhysicalIme.apk`)
+### 5. Optional: Physical QWERTY IME (`Q100PhysicalIme.apk`)
 
 `Q100PhysicalIme.apk` (`com.q100.physicalime`) is an **optional** Input Method Editor built specifically for the UNIWA Q100 / Titan 2 4-row 35-key physical QWERTY layout, targeting users who want **Korean (2-beolsik Hangul) and English** physical typing or Q100-specific modifier behavior.
 
@@ -104,6 +130,14 @@ adb install -r Q100PhysicalIme.apk
 ```
 
 After installation, open **Settings -> System -> Languages & input -> On-screen keyboard** (or launch the **Physical Keyboard** settings app) to enable and select `Q100 Physical Keyboard`.
+
+### 6. Optional: Root (KernelSU GKI 2.0)
+
+The stock Q100 kernel is GKI 2.0 `android12-5.10.168`, where `boot` contains only the kernel (no ramdisk; the ramdisk lives in `vendor_boot`).
+
+- Prebuilt KernelSU boot images are **not** bundled in Releases.
+- To root with KernelSU, obtain a matching **ramdisk-less** `android12-5.10.168` GKI KernelSU `boot.img` (from official KernelSU releases / matching security patch level, or built for `android12-5.10.168` without ramdisk), flash it to `boot` in bootloader mode (`fastboot flash boot <ksu_gki_boot.img>`), and install the matching KernelSU Manager APK.
+- Always keep a backup of your stock `boot.img` so you can restore it if needed.
 
 ---
 
@@ -179,6 +213,7 @@ unzip -o out/signed_release/signed-img.zip system.img product.img -d out/signed_
 ## Security Notice
 
 Never commit private signing keys (`.pk8`, `.jks`, `.keystore`, `.pem`, `.android-certs`) or device-unique identifiers (IMEI, MAC address, NVRAM dumps) to a public repository.
+
 ## Support
 
 If this project is helpful, you can support it via [PayPal](https://www.paypal.com/cgi-bin/webscr?cmd=_s-xclick&hosted_button_id=WFXTNDJ3LYB2U).

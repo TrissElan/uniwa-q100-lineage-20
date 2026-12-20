@@ -220,7 +220,7 @@ Never commit private signing keys (`.pk8`, `.jks`, `.keystore`, `.pem`, `.androi
 ## Credits
 
 - **Development & Porting**: Built end-to-end with **Gemini 4** models in **Google Antigravity** (device bring-up, AOSP/LineageOS patching, SEPolicy, physical keyboard IME, build automation, and on-device verification).
-- **LineageOS**: [LineageOS 20.0](https://github.com/LineageOS/androidint) (`lineage-20.0`), [android_device_mediatek_sepolicy_vndr](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr), and [android_hardware_mediatek](https://github.com/LineageOS/android_hardware_mediatek).
+- **LineageOS**: [LineageOS 20.0](https://github.com/LineageOS/android) (`lineage-20.0`), [android_device_mediatek_sepolicy_vndr](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr), and [android_hardware_mediatek](https://github.com/LineageOS/android_hardware_mediatek).
 - **MT6789 Device Tree References**: [android_device_xelex_mt6789-common](https://github.com/LineageOS/android_device_xelex_mt6789-common), [android_device_xelex_P26](https://github.com/LineageOS/android_device_xelex_P26), and [android_device_xelex_Q25](https://github.com/LineageOS/android_device_xelex_Q25).
 - **Ecosystem Projects**: [KernelSU](https://github.com/tiann/KernelSU) (GKI 2.0 `android12-5.10.168` root) and [NikGapps](https://nikgapps.com/) (verified Android 13 ARM64 GApps package).
 

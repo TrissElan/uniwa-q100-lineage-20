@@ -1,5 +1,7 @@
 # LineageOS 20.0 for UNIWA Q100
 
+[![License: MITNC-1.0](https://img.shields.io/badge/License-MITNC--1.0-red.svg)](LICENSE)
+
 Device tree, source patches, and an optional physical keyboard IME for **UNIWA Q100** (MediaTek MT6789 / Helio G99, 720x672 192dpi square display, `aw9523b-key` 4-row 35-key physical QWERTY keyboard, `hyn2_ts_pad` capacitive keypad touchpad) running **LineageOS 20.0 (Android 13)**.
 
 This build preserves the stock `vendor`, `vendor_dlkm`, `odm_dlkm`, and `boot` partitions and builds the upper OS (`system`, `product`) together with `vendor_boot` recovery resources.
@@ -218,9 +220,15 @@ Never commit private signing keys (`.pk8`, `.jks`, `.keystore`, `.pem`, `.androi
 ## Credits
 
 - **Development & Porting**: Built end-to-end with **Gemini 4** models in **Google Antigravity** (device bring-up, AOSP/LineageOS patching, SEPolicy, physical keyboard IME, build automation, and on-device verification).
-- **LineageOS**: [LineageOS 20.0](https://github.com/LineageOS/android) (`lineage-20.0`), [android_device_mediatek_sepolicy_vndr](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr), and [android_hardware_mediatek](https://github.com/LineageOS/android_hardware_mediatek).
+- **LineageOS**: [LineageOS 20.0](https://github.com/LineageOS/androidint) (`lineage-20.0`), [android_device_mediatek_sepolicy_vndr](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr), and [android_hardware_mediatek](https://github.com/LineageOS/android_hardware_mediatek).
 - **MT6789 Device Tree References**: [android_device_xelex_mt6789-common](https://github.com/LineageOS/android_device_xelex_mt6789-common), [android_device_xelex_P26](https://github.com/LineageOS/android_device_xelex_P26), and [android_device_xelex_Q25](https://github.com/LineageOS/android_device_xelex_Q25).
 - **Ecosystem Projects**: [KernelSU](https://github.com/tiann/KernelSU) (GKI 2.0 `android12-5.10.168` root) and [NikGapps](https://nikgapps.com/) (verified Android 13 ARM64 GApps package).
+
+## License
+
+- **Original Work (`MITNC-1.0` / `LicenseRef-MITNC-1.0`)**: Original code, configurations, scripts (`apply_patches.sh`), built-in `Q100ScreenMode` app, optional physical keyboard IME (`ime_q100/`), and documentation (`README.md`, `docs/`) authored in this repository are licensed under the **MIT + NO CLAUDE License (`MITNC-1.0`)**. See [`LICENSE`](LICENSE) for full terms.
+- **Upstream AOSP & LineageOS Components**: Derived files and source patches (`patches/`, AOSP-derived keymaps such as `aw9523b-key.kcm` and `aw9523b-key.kl`, and LineageOS/AOSP runtime binaries in release images) remain under their respective original licenses (primarily Apache License 2.0, GPL, and LGPL as applicable).
+- **Proprietary Vendor Binaries**: Prebuilt blobs under `vendor/hxy/Q100/` and `device/hxy/Q100/prebuilt/dtb.img` remain the property of their respective OEM and chipset vendors.
 
 ## Support
 

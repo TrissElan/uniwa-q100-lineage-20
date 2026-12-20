@@ -194,7 +194,18 @@ cd ~/lineage20
 mkdir -p out/signed_release
 TARGET_FILES="$(ls -1 out/target/product/Q100/obj/PACKAGING/target_files_intermediates/lineage_Q100-target_files-*.zip | head -n 1)"
 
-sign_target_files_apks -o -d "$HOME/.android-certs"   --extra_apks AdServicesApk.apk="$HOME/.android-certs/releasekey"   --extra_apks HalfSheetUX.apk="$HOME/.android-certs/releasekey"   --extra_apks OsuLogin.apk="$HOME/.android-certs/releasekey"   --extra_apks SafetyCenterResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceConnectivityResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceUwbResources.apk="$HOME/.android-certs/releasekey"   --extra_apks ServiceWifiResources.apk="$HOME/.android-certs/releasekey"   --extra_apks WifiDialog.apk="$HOME/.android-certs/releasekey"   --extra_apex_payload_key com.android.adbd.apex="$HOME/.android-certs/apex_payload.pem"   "${TARGET_FILES}"   out/signed_release/signed-target_files.zip
+sign_target_files_apks -o -d "$HOME/.android-certs" \
+  --extra_apks AdServicesApk.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks HalfSheetUX.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks OsuLogin.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks SafetyCenterResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks ServiceConnectivityResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks ServiceUwbResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks ServiceWifiResources.apk="$HOME/.android-certs/releasekey" \
+  --extra_apks WifiDialog.apk="$HOME/.android-certs/releasekey" \
+  --extra_apex_payload_key com.android.adbd.apex="$HOME/.android-certs/apex_payload.pem" \
+  "${TARGET_FILES}" \
+  out/signed_release/signed-target_files.zip
 
 img_from_target_files out/signed_release/signed-target_files.zip out/signed_release/signed-img.zip
 unzip -o out/signed_release/signed-img.zip system.img product.img -d out/signed_release/

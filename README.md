@@ -11,7 +11,7 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 ## Highlights
 
 - **Display density & manual DPI**: 192 dpi default with a 4-step Display Size slider (`168 / 192 / 216 / 240 dpi`) plus direct Manual DPI entry (`168–240 dpi`) under **Settings -> Display -> Display size and text**.
-- **OS-level capacitive keypad touch modes (`hyn2_ts_pad`)**: IME-agnostic **Scroll / DPAD / Touchpad / Off** modes, configurable physical-key cooldown (`0–3000 ms`, default `500 ms`), configurable behavior while typing in text fields (`Block / DPAD / Keep`), settings under **Settings -> System -> Buttons**, and a built-in **Keypad touch** Quick Settings tile.
+- **OS-level capacitive keypad touch modes (`hyn2_ts_pad`)**: IME-agnostic **Scroll / DPAD / Touchpad / Off** modes, configurable physical-key cooldown (`0–3000 ms`, default `500 ms`), configurable behavior while typing in text fields (`Block / DPAD / Keep`), settings under **Settings -> System -> Buttons**, and a built-in **Keypad touch** Quick Settings tile (long-press the tile to pick a mode directly; note: Touchpad mode will be dropped in the next release).
 - **System navigation "Off" mode**: Option under **Settings -> System -> Gestures -> System navigation** to hide the navigation bar and disable edge/bottom navigation gestures for physical-key operation.
 - **Native 720x672 full-screen rendering & 9:16 Quick Settings tile**: Fills the native square panel without forced letterboxing, while offering a built-in 9:16 toggle tile (`Q100ScreenMode`) for apps that expect a tall viewport.
 
@@ -19,7 +19,7 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 
 - **Device Model Identity (`reeder S19 Max Pro S Zoom`)**: To preserve hardware TrustKernel TEE / KeyMint compatibility with the stock firmware, this ROM intentionally keeps the stock build identity (`reeder` / `S19 Max Pro S Zoom`). Seeing `S19 Max Pro S Zoom` in Settings, Google account sign-in alerts, or Play Store device lists is expected.
 - **Stock Firmware Requirement**: Because this ROM keeps the stock `boot`, `vendor`, `vendor_dlkm`, and `odm_dlkm` partitions, it was built and verified against the stock **Android 12 (API 31)** vendor firmware (`vendor.security_patch: 2025-12-05`) and its matching `prebuilt/dtb.img`. Flashing onto a different hardware revision, OEM rebrand, or non-Android-12 stock vendor may cause boot failures or hardware issues.
-- **VoLTE / IMS & Carrier Config**: VoLTE/IMS has only been tested on South Korean carriers (`MCC 450`), and `CarrierConfigResQ100` (`device/hxy/Q100/overlay/CarrierConfigResQ100/res/xml/vendor.xml`) currently scopes its forced VoLTE/VoWiFi/ViLTE overrides to `mcc="450"`. Carriers outside `MCC 450` rely on AOSP default CarrierConfig and global IMS properties; if your carrier requires additional CarrierConfig overrides for VoLTE/VoWiFi, edit `vendor.xml` and build the ROM from source.
+- **VoLTE / IMS & Carrier Config**: VoLTE/IMS has only been tested on South Korean carriers (`MCC 450`). `CarrierConfigResQ100` (`device/hxy/Q100/overlay/CarrierConfigResQ100/res/xml/vendor.xml`) enables `carrier_volte_available_bool`, `carrier_vt_available_bool`, and `carrier_wfc_ims_available_bool` globally while keeping South Korea-specific flags under `mcc="450"`. If your carrier requires additional CarrierConfig overrides, edit `vendor.xml` and build the ROM from source.
 - **Physical Keyboard (`aw9523b-key`)**: The system key character map (`aw9523b-key.kcm`) matches the US QWERTY / Q100 printed keycap Alt legends. The default Android behavior that opens the Input Method Picker on `SYM` is disabled in the framework (`patch 12`) so IMEs such as `Q100PhysicalIme.apk` can bind `SYM` directly. Without `Q100PhysicalIme.apk`, `SYM` may do nothing depending on your IME, and non-English accented/diacritic characters require a third-party keyboard app (e.g., Gboard or a dedicated physical keyboard IME).
 - **Hidden Carrier Label**: Carrier names and `No SIM` text are intentionally hidden from the lock screen and Quick Settings (`patch 09`) to save horizontal space on the 720x672 screen. Check **Settings -> Network & internet -> SIMs** for active carrier details when roaming or using Dual SIM.
 
@@ -27,7 +27,7 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 
 - `device/hxy/Q100/`: Board and product configuration (`ro.sf.lcd_density=192`), physical keyboard keylayout/keychars/IDC files, `configs/display/display_settings.xml` (`ignoreOrientationRequest=true`), RRO overlays (`FrameworksResQ100`, `SystemUIResQ100`, `SettingsResQ100`, `DialerResQ100`, `TelephonyResQ100`, `CarrierConfigResQ100`, `LineageSDKResQ100`), built-in `packages/Q100ScreenMode` (9:16 Screen Mode and Keypad Touch Quick Settings tiles packaged in `product.img`), SEPolicy, recovery init, and `prebuilt/dtb.img`
 - `vendor/hxy/Q100/`: Upper-OS proprietary modules for MediaTek IMS/VoLTE and ST21NFC
-- `patches/`: 25 patches (`01`–`25`) applied to the LineageOS 20.0 source tree:
+- `patches/`: 28 patches (`01`–`28`) applied to the LineageOS 20.0 source tree:
   - `01`–`03`: Custom actions for hardware Home/Side keys and LineageParts settings integration (`lineage-sdk`, `frameworks/base`, `packages/apps/LineageParts`)
   - `04`: `build/soong` MediaTek boot JAR allowlist entries
   - `05`: `hardware/mediatek` build support for `bootctrl` and `libmtk_bsg` without kernel sources
@@ -46,7 +46,10 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
   - `23`: `frameworks/base` `InputManagerService` / `InputMethodManagerService` bridge for keypad touch mode, cooldown, and active text editor state
   - `24`: `packages/apps/LineageParts` Keypad Touch settings UI under **Settings -> System -> Buttons**
   - `25`: `frameworks/base` boot-safe navigation bar hiding and inset suppression when System Navigation is set to Off
-- `apply_patches.sh`: Applies all 25 patches in order (stops immediately on error; skips patches already applied)
+  - `26`: `frameworks/base` tuned lock screen falsing vertical swipe/fling thresholds (`DistanceClassifier`) for the 720x672 screen and keypad swipe-up
+  - `27`: `packages/apps/Contacts` deduplicate AOSP `NULL` local account when the `DEVICE` local account is present
+  - `28`: `frameworks/native` top-row tap zone (`Y <= 290`) experiment for `hyn2_ts_pad` Touchpad mode (Touchpad mode scheduled to be dropped in the next release)
+- `apply_patches.sh`: Applies all 28 patches in order (stops immediately on error; skips patches already applied)
 - `manifest_pinned.xml`: Pinned `repo` manifest snapshot captured at build verification time
 - `ime_q100/`: Source code and prebuilt APK (`ime_q100/out/Q100PhysicalIme.apk`) for the optional Korean/English physical QWERTY keyboard IME (`com.q100.physicalime`)
 - `docs/`: Static documentation landing page for GitHub Pages
@@ -61,7 +64,7 @@ Prebuilt release-key signed images are published under [GitHub Releases](../../r
 | `lineage_Q100_vendor_boot.img` | Yes | `vendor_boot` image repacked with Lineage Recovery and `fastbootd` support |
 | `system.img` | Yes | Release-key signed LineageOS 20.0 `system` partition image |
 | `product.img` | Yes | Release-key signed LineageOS 20.0 `product` partition image (includes `Q100ScreenMode` 9:16 and Keypad Touch Quick Settings tiles) |
-| `logo.img` | Optional | Custom 720x672 boot splash image for the MediaTek `logo` partition |
+| `logo.img` | Optional | Custom 720x672 LineageOS boot splash and flat offline battery charging animation for the MediaTek `logo` partition |
 | `Q100PhysicalIme.apk` | Optional | Korean (2-beolsik) / English physical QWERTY IME (`com.q100.physicalime`); see below |
 | `SHA256SUMS.txt` | Verification | SHA-256 checksums for all 6 release artifacts |
 

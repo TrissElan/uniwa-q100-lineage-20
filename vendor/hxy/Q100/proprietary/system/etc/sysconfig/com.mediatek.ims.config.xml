@@ -2,4 +2,6 @@
 <!-- These are configurations that must exist on all GMS devices. -->
 <config>
     <allow-ignore-location-settings package="com.mediatek.ims" attributionTag="*" />
+    <allow-in-power-save package="com.mediatek.ims" />
+    <allow-in-power-save package="com.mediatek.gbaservice" />
 </config>

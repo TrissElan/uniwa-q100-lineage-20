@@ -36,6 +36,9 @@ PATCH_ENTRIES=(
   "frameworks/base|23_frameworks-base_q100-keypad-touch-service.patch"
   "packages/apps/LineageParts|24_LineageParts_q100-keypad-touch-settings.patch"
   "frameworks/base|25_frameworks-base_q100-nav-off-safe.patch"
+  "frameworks/base|26_frameworks-base_q100-lockscreen-falsing-distance.patch"
+  "packages/apps/Contacts|27_packages-apps-Contacts_q100-dedup-null-local-account.patch"
+  "frameworks/native|28_frameworks-native_q100-touchpad-top-tap.patch"
 )
 
 # Pre-flight path verification

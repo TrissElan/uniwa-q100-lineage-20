@@ -1,0 +1,82 @@
+diff --git a/services/inputflinger/reader/mapper/TouchInputMapper.cpp b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+index 1e6d5fd..8098073 100644
+--- a/services/inputflinger/reader/mapper/TouchInputMapper.cpp
++++ b/services/inputflinger/reader/mapper/TouchInputMapper.cpp
+@@ -2964,15 +2964,22 @@ bool TouchInputMapper::preparePointerGestures(nsecs_t when, bool* outCancelPrevi
+         if ((mPointerGesture.lastGestureMode == PointerGesture::Mode::HOVER ||
+              mPointerGesture.lastGestureMode == PointerGesture::Mode::TAP_DRAG) &&
+             lastFingerCount == 1) {
+-            if (when <= mPointerGesture.tapDownTime + mConfig.pointerGestureTapInterval) {
++            const float tapSlop = isQ100KeypadPad() ? 50.0f : mConfig.pointerGestureTapSlop;
++            const nsecs_t tapInterval =
++                    isQ100KeypadPad() ? ms2ns(200) : mConfig.pointerGestureTapInterval;
++            const bool tapZoneAllowed = !isQ100KeypadPad() || mQ100TapAllowed;
++            if (tapZoneAllowed && when <= mPointerGesture.tapDownTime + tapInterval) {
+                 float x, y;
+                 mPointerController->getPosition(&x, &y);
+-                if (fabs(x - mPointerGesture.tapX) <= mConfig.pointerGestureTapSlop &&
+-                    fabs(y - mPointerGesture.tapY) <= mConfig.pointerGestureTapSlop) {
++                if (fabs(x - mPointerGesture.tapX) <= tapSlop &&
++                    fabs(y - mPointerGesture.tapY) <= tapSlop) {
+                     if (DEBUG_GESTURES) {
+                         ALOGD("Gestures: TAP");
+                     }
+ 
++                    if (isQ100KeypadPad()) {
++                        mPointerController->setPosition(mPointerGesture.tapX, mPointerGesture.tapY);
++                    }
+                     mPointerGesture.tapUpTime = when;
+                     getContext()->requestTimeoutAtTime(when +
+                                                        mConfig.pointerGestureTapDragInterval);
+@@ -3014,6 +3021,7 @@ bool TouchInputMapper::preparePointerGestures(nsecs_t when, bool* outCancelPrevi
+             }
+         }
+ 
++        mQ100TapAllowed = false;
+         mPointerVelocityControl.reset();
+ 
+         if (!tapped) {
+@@ -3036,8 +3044,9 @@ bool TouchInputMapper::preparePointerGestures(nsecs_t when, bool* outCancelPrevi
+             if (when <= mPointerGesture.tapUpTime + mConfig.pointerGestureTapDragInterval) {
+                 float x, y;
+                 mPointerController->getPosition(&x, &y);
+-                if (fabs(x - mPointerGesture.tapX) <= mConfig.pointerGestureTapSlop &&
+-                    fabs(y - mPointerGesture.tapY) <= mConfig.pointerGestureTapSlop) {
++                const float tapSlop = isQ100KeypadPad() ? 50.0f : mConfig.pointerGestureTapSlop;
++                if (fabs(x - mPointerGesture.tapX) <= tapSlop &&
++                    fabs(y - mPointerGesture.tapY) <= tapSlop) {
+                     mPointerGesture.currentGestureMode = PointerGesture::Mode::TAP_DRAG;
+                 } else {
+                     if (DEBUG_GESTURES) {
+@@ -3111,6 +3120,11 @@ bool TouchInputMapper::preparePointerGestures(nsecs_t when, bool* outCancelPrevi
+             mPointerGesture.tapDownTime = when;
+             mPointerGesture.tapX = x;
+             mPointerGesture.tapY = y;
++            if (isQ100KeypadPad()) {
++                const RawPointerData::Pointer& downPointer =
++                        mCurrentRawState.rawPointerData.pointerForId(activeTouchId);
++                mQ100TapAllowed = (downPointer.y <= 290);
++            }
+         }
+     } else {
+         // Case 5. At least two fingers down, button is not pressed. (PRESS, SWIPE or FREEFORM)
+@@ -4172,6 +4186,7 @@ int32_t TouchInputMapper::getQ100EffectivePadMode() const {
+ 
+ void TouchInputMapper::resetQ100KeypadState() {
+     mQ100CooldownSuppressed = false;
++    mQ100TapAllowed = false;
+     mQ100DpadTracking = false;
+     mQ100DpadPointerId = -1;
+ }
+diff --git a/services/inputflinger/reader/mapper/TouchInputMapper.h b/services/inputflinger/reader/mapper/TouchInputMapper.h
+index 0c03cd5..017aebe 100644
+--- a/services/inputflinger/reader/mapper/TouchInputMapper.h
++++ b/services/inputflinger/reader/mapper/TouchInputMapper.h
+@@ -823,6 +823,7 @@ private:
+ 
+     int32_t mQ100EffectivePadMode = 0;
+     bool mQ100CooldownSuppressed = false;
++    bool mQ100TapAllowed = false;
+     bool mQ100DpadTracking = false;
+     int32_t mQ100DpadPointerId = -1;
+     int32_t mQ100DpadAnchorX = 0;

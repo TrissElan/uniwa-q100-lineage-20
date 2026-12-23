@@ -1,0 +1,25 @@
+diff --git a/src/com/android/contacts/model/AccountTypeManager.java b/src/com/android/contacts/model/AccountTypeManager.java
+index 253097b..84907e2 100644
+--- a/src/com/android/contacts/model/AccountTypeManager.java
++++ b/src/com/android/contacts/model/AccountTypeManager.java
+@@ -583,12 +583,20 @@ class AccountTypeManagerImpl extends AccountTypeManager
+                         "List should have exactly 3 elements");
+ 
+                 final List<AccountInfo> result = new ArrayList<>();
++                boolean hasDeviceAccount = false;
+                 for (AccountWithDataSet account : input.get(0)) {
++                    if (DEVICE_ACCOUNT_NAME.equals(account.name)
++                            && mContext.getPackageName().equals(account.type)) {
++                        hasDeviceAccount = true;
++                    }
+                     result.add(
+                             typeProvider.getTypeForAccount(account).wrapAccount(mContext, account));
+                 }
+ 
+                 for (AccountWithDataSet account : input.get(1)) {
++                    if (hasDeviceAccount && account.isNullAccount()) {
++                        continue;
++                    }
+                     result.add(
+                             typeProvider.getTypeForAccount(account).wrapAccount(mContext, account));
+                 }

@@ -1,0 +1,19 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/classifier/DistanceClassifier.java b/packages/SystemUI/src/com/android/systemui/classifier/DistanceClassifier.java
+index f8ee49a..8e1cde7 100644
+--- a/packages/SystemUI/src/com/android/systemui/classifier/DistanceClassifier.java
++++ b/packages/SystemUI/src/com/android/systemui/classifier/DistanceClassifier.java
+@@ -45,11 +45,11 @@ import javax.inject.Inject;
+ class DistanceClassifier extends FalsingClassifier {
+ 
+     private static final float HORIZONTAL_FLING_THRESHOLD_DISTANCE_IN = 1;
+-    private static final float VERTICAL_FLING_THRESHOLD_DISTANCE_IN = 1.5f;
++    private static final float VERTICAL_FLING_THRESHOLD_DISTANCE_IN = 1.05f;
+     private static final float HORIZONTAL_SWIPE_THRESHOLD_DISTANCE_IN = 3;
+-    private static final float VERTICAL_SWIPE_THRESHOLD_DISTANCE_IN = 3;
++    private static final float VERTICAL_SWIPE_THRESHOLD_DISTANCE_IN = 1.6f;
+     private static final float VELOCITY_TO_DISTANCE = 30f;
+-    private static final float SCREEN_FRACTION_MAX_DISTANCE = 0.8f;
++    private static final float SCREEN_FRACTION_MAX_DISTANCE = 0.55f;
+ 
+     private final float mVerticalFlingThresholdPx;
+     private final float mHorizontalFlingThresholdPx;

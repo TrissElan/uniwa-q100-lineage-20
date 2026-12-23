@@ -27,6 +27,24 @@ PRODUCT_PRODUCT_PROPERTIES += \
     ro.sf.lcd_density=192 \
     ro.crypto.metadata_init_delete_all_keys.enabled=false
 
+# Bluetooth profiles (Android 13 requires explicit enablement with Android 12 stock vendor)
+PRODUCT_PRODUCT_PROPERTIES += \
+    bluetooth.device.class_of_device=90,2,12 \
+    bluetooth.profile.asha.central.enabled=true \
+    bluetooth.profile.a2dp.source.enabled=true \
+    bluetooth.profile.avrcp.target.enabled=true \
+    bluetooth.profile.bas.client.enabled=true \
+    bluetooth.profile.gatt.enabled=true \
+    bluetooth.profile.hfp.ag.enabled=true \
+    bluetooth.profile.hid.device.enabled=true \
+    bluetooth.profile.hid.host.enabled=true \
+    bluetooth.profile.map.server.enabled=true \
+    bluetooth.profile.opp.enabled=true \
+    bluetooth.profile.pan.nap.enabled=true \
+    bluetooth.profile.pan.panu.enabled=true \
+    bluetooth.profile.pbap.server.enabled=true \
+    bluetooth.profile.sap.server.enabled=true
+
 PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     ro.apex.updatable=true \
     ro.telephony.sim.count=2 \

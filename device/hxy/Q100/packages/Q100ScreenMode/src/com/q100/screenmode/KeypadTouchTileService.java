@@ -13,9 +13,7 @@ public class KeypadTouchTileService extends TileService {
     private static final String SETTING_Q100_PAD_MODE = "q100_pad_mode";
     private static final int MODE_SCROLL = 0;
     private static final int MODE_DPAD = 1;
-    private static final int MODE_TOUCHPAD = 2;
     private static final int MODE_OFF = 3;
-    private static final int MODE_COUNT = 4;
 
     private final ContentObserver mObserver = new ContentObserver(
             new Handler(Looper.getMainLooper())) {
@@ -56,7 +54,7 @@ public class KeypadTouchTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
-        final int nextMode = (getCurrentMode() + 1) % MODE_COUNT;
+        final int nextMode = getNextMode(getCurrentMode());
         Settings.Secure.putInt(getContentResolver(), SETTING_Q100_PAD_MODE, nextMode);
         updateTileState(nextMode);
     }
@@ -64,10 +62,22 @@ public class KeypadTouchTileService extends TileService {
     private int getCurrentMode() {
         final int mode = Settings.Secure.getInt(getContentResolver(),
                 SETTING_Q100_PAD_MODE, MODE_SCROLL);
-        if (mode < MODE_SCROLL || mode > MODE_OFF) {
-            return MODE_SCROLL;
+        if (mode == MODE_DPAD || mode == MODE_OFF) {
+            return mode;
         }
-        return mode;
+        return MODE_SCROLL;
+    }
+
+    private static int getNextMode(int current) {
+        switch (current) {
+            case MODE_SCROLL:
+                return MODE_DPAD;
+            case MODE_DPAD:
+                return MODE_OFF;
+            case MODE_OFF:
+            default:
+                return MODE_SCROLL;
+        }
     }
 
     private void updateTileState() {
@@ -91,8 +101,6 @@ public class KeypadTouchTileService extends TileService {
         switch (mode) {
             case MODE_DPAD:
                 return R.string.keypad_tile_mode_dpad;
-            case MODE_TOUCHPAD:
-                return R.string.keypad_tile_mode_touchpad;
             case MODE_OFF:
                 return R.string.keypad_tile_mode_off;
             case MODE_SCROLL:

@@ -1,0 +1,80 @@
+diff --git a/prebuilts/api/33.0/private/coredomain.te b/prebuilts/api/33.0/private/coredomain.te
+index 1111111..2222222 100644
+--- a/prebuilts/api/33.0/private/coredomain.te
++++ b/prebuilts/api/33.0/private/coredomain.te
+@@ -135,6 +135,7 @@ full_treble_only(`
+     coredomain
+     -init
+     -vold
++    -hal_audio_server
+   } proc:file no_rw_file_perms;
+ 
+   # /sys
+diff --git a/prebuilts/api/33.0/public/domain.te b/prebuilts/api/33.0/public/domain.te
+index 3333333..4444444 100644
+--- a/prebuilts/api/33.0/public/domain.te
++++ b/prebuilts/api/33.0/public/domain.te
+@@ -633,6 +633,7 @@ neverallow vndservicemanager hwbinder_device:chr_file no_rw_file_perms;
+ # system services cant add vendor services
+ neverallow {
+   coredomain
++  -hal_audio_server
+ } vendor_service:service_manager add;
+ 
+ full_treble_only(`
+@@ -688,6 +689,7 @@ full_treble_only(`
+     -shell
+     userdebug_or_eng(`-su')
+     -ueventd # uevent is granted create for this device, but we still neverallow I/O below
++    -hal_audio_server
+   } vndbinder_device:chr_file rw_file_perms;
+ ')
+ full_treble_only(`
+@@ -705,6 +707,7 @@ full_treble_only(`
+     coredomain
+     -shell
+     userdebug_or_eng(`-su')
++    -hal_audio_server
+   } vndservicemanager:binder *;
+ ')
+ 
+diff --git a/private/coredomain.te b/private/coredomain.te
+index 1111111..2222222 100644
+--- a/private/coredomain.te
++++ b/private/coredomain.te
+@@ -135,6 +135,7 @@ full_treble_only(`
+     coredomain
+     -init
+     -vold
++    -hal_audio_server
+   } proc:file no_rw_file_perms;
+ 
+   # /sys
+diff --git a/public/domain.te b/public/domain.te
+index 3333333..4444444 100644
+--- a/public/domain.te
++++ b/public/domain.te
+@@ -633,6 +633,7 @@ neverallow vndservicemanager hwbinder_device:chr_file no_rw_file_perms;
+ # system services cant add vendor services
+ neverallow {
+   coredomain
++  -hal_audio_server
+ } vendor_service:service_manager add;
+ 
+ full_treble_only(`
+@@ -688,6 +689,7 @@ full_treble_only(`
+     -shell
+     userdebug_or_eng(`-su')
+     -ueventd # uevent is granted create for this device, but we still neverallow I/O below
++    -hal_audio_server
+   } vndbinder_device:chr_file rw_file_perms;
+ ')
+ full_treble_only(`
+@@ -705,6 +707,7 @@ full_treble_only(`
+     coredomain
+     -shell
+     userdebug_or_eng(`-su')
++    -hal_audio_server
+   } vndservicemanager:binder *;
+ ')
+ 

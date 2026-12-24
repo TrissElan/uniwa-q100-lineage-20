@@ -11,7 +11,7 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 ## Highlights
 
 - **Display density & manual DPI**: 192 dpi default with a 4-step Display Size slider (`168 / 192 / 216 / 240 dpi`) plus direct Manual DPI entry (`168–240 dpi`) under **Settings -> Display -> Display size and text**.
-- **OS-level capacitive keypad touch modes (`hyn2_ts_pad`)**: IME-agnostic **Scroll / DPAD / Touchpad / Off** modes, configurable physical-key cooldown (`0–3000 ms`, default `500 ms`), configurable behavior while typing in text fields (`Block / DPAD / Keep`), settings under **Settings -> System -> Buttons**, and a built-in **Keypad touch** Quick Settings tile (long-press the tile to pick a mode directly; note: Touchpad mode will be dropped in the next release).
+- **OS-level capacitive keypad touch modes (`hyn2_ts_pad`)**: IME-agnostic **Scroll / DPAD / Off** modes, configurable physical-key cooldown (`0–3000 ms`, default `500 ms`), configurable behavior while typing in text fields (`Block / DPAD / Keep`), settings under **Settings -> System -> Buttons**, and a built-in **Keypad touch** Quick Settings tile (long-press the tile to pick a mode directly).
 - **System navigation "Off" mode**: Option under **Settings -> System -> Gestures -> System navigation** to hide the navigation bar and disable edge/bottom navigation gestures for physical-key operation.
 - **Native 720x672 full-screen rendering & 9:16 Quick Settings tile**: Fills the native square panel without forced letterboxing, while offering a built-in 9:16 toggle tile (`Q100ScreenMode`) for apps that expect a tall viewport.
 
@@ -27,7 +27,7 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
 
 - `device/hxy/Q100/`: Board and product configuration (`ro.sf.lcd_density=192`), physical keyboard keylayout/keychars/IDC files, `configs/display/display_settings.xml` (`ignoreOrientationRequest=true`), RRO overlays (`FrameworksResQ100`, `SystemUIResQ100`, `SettingsResQ100`, `DialerResQ100`, `TelephonyResQ100`, `CarrierConfigResQ100`, `LineageSDKResQ100`), built-in `packages/Q100ScreenMode` (9:16 Screen Mode and Keypad Touch Quick Settings tiles packaged in `product.img`), SEPolicy, recovery init, and `prebuilt/dtb.img`
 - `vendor/hxy/Q100/`: Upper-OS proprietary modules for MediaTek IMS/VoLTE and ST21NFC
-- `patches/`: 28 patches (`01`–`28`) applied to the LineageOS 20.0 source tree:
+- `patches/`: 33 patches (`01`–`33`) applied to the LineageOS 20.0 source tree:
   - `01`–`03`: Custom actions for hardware Home/Side keys and LineageParts settings integration (`lineage-sdk`, `frameworks/base`, `packages/apps/LineageParts`)
   - `04`: `build/soong` MediaTek boot JAR allowlist entries
   - `05`: `hardware/mediatek` build support for `bootctrl` and `libmtk_bsg` without kernel sources
@@ -42,14 +42,19 @@ Project page: https://trisselan.github.io/uniwa-q100-lineage-20/
   - `19`: `frameworks/base` disable fixed-orientation letterbox, size-compat insets, and aspect-ratio pillarbox in native 720x672 display mode (preserving 9:16 forced-size mode)
   - `20`: `packages/apps/Settings` manual DPI input (`168–240 dpi`) under Display Size
   - `21`: `packages/apps/Settings` add System Navigation "Off" option (`q100_hide_navbar`)
-  - `22`: `frameworks/native` `InputReader` keypad touch modes (Scroll / DPAD / Touchpad / Off), physical key cooldown suppression, and rotation-aware DPAD navigation
+  - `22`: `frameworks/native` `InputReader` keypad touch modes (Scroll / DPAD / Off), physical key cooldown suppression, and rotation-aware DPAD navigation
   - `23`: `frameworks/base` `InputManagerService` / `InputMethodManagerService` bridge for keypad touch mode, cooldown, and active text editor state
   - `24`: `packages/apps/LineageParts` Keypad Touch settings UI under **Settings -> System -> Buttons**
   - `25`: `frameworks/base` boot-safe navigation bar hiding and inset suppression when System Navigation is set to Off
   - `26`: `frameworks/base` tuned lock screen falsing vertical swipe/fling thresholds (`DistanceClassifier`) for the 720x672 screen and keypad swipe-up
-  - `27`: `packages/apps/Contacts` deduplicate AOSP `NULL` local account when the `DEVICE` local account is present
-  - `28`: `frameworks/native` top-row tap zone (`Y <= 290`) experiment for `hyn2_ts_pad` Touchpad mode (Touchpad mode scheduled to be dropped in the next release)
-- `apply_patches.sh`: Applies all 28 patches in order (stops immediately on error; skips patches already applied)
+  - `27`: `packages/apps/Contacts` deduplicate local `DEVICE` / `NULL` accounts in `AccountTypeManager` so the navigation drawer does not show duplicate Device entries
+  - `28`: `frameworks/base` keep vertical Quick Settings + Media player stacking on the 720x672 screen (`QSPanelControllerBase`)
+  - `29`: `frameworks/av` load system-side Bluetooth Audio HAL (`sysbta`) audio policy module in `PolicySerializer` when `persist.bluetooth.system_audio_hal.enabled=true`
+  - `30`: `packages/modules/Bluetooth` route AIDL Bluetooth Audio HAL client to `IBluetoothAudioProviderFactory/sysbta` when `persist.bluetooth.system_audio_hal.enabled=true`
+  - `31`: `system/sepolicy` exempt `hal_audio_server` (`hal_audio_sysbta`) from the 4 `coredomain` `neverallow` rules conflicting with `hal_audio`
+  - `32`: `frameworks/base` allow toggling sunlight High Brightness Mode (`display_id_0.xml`) via `q100_hbm_outdoor_enabled` (`HighBrightnessModeController`)
+  - `33`: `packages/apps/LineageParts` expose LiveDisplay **Automatic outdoor mode** toggle bound to `q100_hbm_outdoor_enabled`
+- `apply_patches.sh`: Applies all 33 patches in order (stops immediately on error; skips patches already applied)
 - `manifest_pinned.xml`: Pinned `repo` manifest snapshot captured at build verification time
 - `ime_q100/`: Source code and prebuilt APK (`ime_q100/out/Q100PhysicalIme.apk`) for the optional Korean/English physical QWERTY keyboard IME (`com.q100.physicalime`)
 - `docs/`: Static documentation landing page for GitHub Pages
@@ -225,7 +230,7 @@ Never commit private signing keys (`.pk8`, `.jks`, `.keystore`, `.pem`, `.androi
 - **Development & Porting**: Built end-to-end with **Gemini 4** models in **Google Antigravity** (device bring-up, AOSP/LineageOS patching, SEPolicy, physical keyboard IME, build automation, and on-device verification).
 - **LineageOS**: [LineageOS 20.0](https://github.com/LineageOS/android) (`lineage-20.0`), [android_device_mediatek_sepolicy_vndr](https://github.com/LineageOS/android_device_mediatek_sepolicy_vndr), and [android_hardware_mediatek](https://github.com/LineageOS/android_hardware_mediatek).
 - **MT6789 Device Tree References**: [android_device_xelex_mt6789-common](https://github.com/LineageOS/android_device_xelex_mt6789-common), [android_device_xelex_P26](https://github.com/LineageOS/android_device_xelex_P26), and [android_device_xelex_Q25](https://github.com/LineageOS/android_device_xelex_Q25).
-- **Ecosystem Projects**: [KernelSU](https://github.com/tiann/KernelSU) (GKI 2.0 `android12-5.10.168` root) and [NikGapps](https://nikgapps.com/) (verified Android 13 ARM64 GApps package).
+- **Ecosystem Projects**: [TrebleDroid](https://github.com/TrebleDroid/device_phh_treble) (`sysbta` system-side Bluetooth Audio HAL), [KernelSU](https://github.com/tiann/KernelSU) (GKI 2.0 `android12-5.10.168` root), and [NikGapps](https://nikgapps.com/) (verified Android 13 ARM64 GApps package).
 
 ## License
 

@@ -1,0 +1,100 @@
+diff --git a/services/core/java/com/android/server/display/HighBrightnessModeController.java b/services/core/java/com/android/server/display/HighBrightnessModeController.java
+index ac32d53daeab..681e22a74bfc 100644
+--- a/services/core/java/com/android/server/display/HighBrightnessModeController.java
++++ b/services/core/java/com/android/server/display/HighBrightnessModeController.java
+@@ -58,6 +58,8 @@ class HighBrightnessModeController {
+ 
+     private static final boolean DEBUG = false;
+ 
++    private static final String SETTING_Q100_HBM_OUTDOOR_ENABLED = "q100_hbm_outdoor_enabled";
++
+     @VisibleForTesting
+     static final float HBM_TRANSITION_POINT_INVALID = Float.POSITIVE_INFINITY;
+ 
+@@ -98,6 +100,7 @@ class HighBrightnessModeController {
+     private boolean mIsHdrLayerPresent = false;
+     private boolean mIsThermalStatusWithinLimit = true;
+     private boolean mIsBlockedByLowPowerMode = false;
++    private boolean mIsOutdoorModeEnabled = true;
+     private int mWidth;
+     private int mHeight;
+     private float mAmbientLux;
+@@ -282,8 +285,8 @@ class HighBrightnessModeController {
+             }
+             if (!mHbmData.allowInLowPowerMode) {
+                 mIsBlockedByLowPowerMode = false;
+-                mSettingsObserver.startObserving();
+             }
++            mSettingsObserver.startObserving();
+         }
+     }
+ 
+@@ -360,7 +363,8 @@ class HighBrightnessModeController {
+         // See {@link #getHdrBrightnessValue}.
+         return !mIsHdrLayerPresent
+                 && (mIsAutoBrightnessEnabled && mIsTimeAvailable && mIsInAllowedAmbientRange
+-                && mIsThermalStatusWithinLimit && !mIsBlockedByLowPowerMode);
++                && mIsThermalStatusWithinLimit && !mIsBlockedByLowPowerMode
++                && mIsOutdoorModeEnabled);
+     }
+ 
+     private boolean deviceSupportsHbm() {
+@@ -692,6 +696,8 @@ class HighBrightnessModeController {
+     private final class SettingsObserver extends ContentObserver {
+         private final Uri mLowPowerModeSetting = Settings.Global.getUriFor(
+                 Settings.Global.LOW_POWER_MODE);
++        private final Uri mOutdoorModeSetting = Settings.Secure.getUriFor(
++                SETTING_Q100_HBM_OUTDOOR_ENABLED);
+         private boolean mStarted;
+ 
+         SettingsObserver(Handler handler) {
+@@ -700,20 +706,29 @@ class HighBrightnessModeController {
+ 
+         @Override
+         public void onChange(boolean selfChange, Uri uri) {
+-            updateLowPower();
++            if (!mHbmData.allowInLowPowerMode) {
++                updateLowPower();
++            }
++            updateOutdoorMode();
+         }
+ 
+         void startObserving() {
+             if (!mStarted) {
+                 mContext.getContentResolver().registerContentObserver(mLowPowerModeSetting,
+                         false /*notifyForDescendants*/, this, UserHandle.USER_ALL);
++                mContext.getContentResolver().registerContentObserver(mOutdoorModeSetting,
++                        false /*notifyForDescendants*/, this, UserHandle.USER_ALL);
+                 mStarted = true;
+-                updateLowPower();
++                if (!mHbmData.allowInLowPowerMode) {
++                    updateLowPower();
++                }
++                updateOutdoorMode();
+             }
+         }
+ 
+         void stopObserving() {
+             mIsBlockedByLowPowerMode = false;
++            mIsOutdoorModeEnabled = true;
+             if (mStarted) {
+                 mContext.getContentResolver().unregisterContentObserver(this);
+                 mStarted = false;
+@@ -737,6 +752,17 @@ class HighBrightnessModeController {
+             return Settings.Global.getInt(
+                     mContext.getContentResolver(), Settings.Global.LOW_POWER_MODE, 0) != 0;
+         }
++
++        private void updateOutdoorMode() {
++            final boolean enabled = Settings.Secure.getIntForUser(
++                    mContext.getContentResolver(), SETTING_Q100_HBM_OUTDOOR_ENABLED, 1,
++                    UserHandle.USER_CURRENT) != 0;
++            if (enabled == mIsOutdoorModeEnabled) {
++                return;
++            }
++            mIsOutdoorModeEnabled = enabled;
++            updateHbmMode();
++        }
+     }
+ 
+     public static class Injector {

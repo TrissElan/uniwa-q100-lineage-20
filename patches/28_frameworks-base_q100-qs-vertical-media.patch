@@ -1,0 +1,18 @@
+diff --git a/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java b/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java
+index 3e1f2a1..8b4c9d2 100644
+--- a/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java
++++ b/packages/SystemUI/src/com/android/systemui/qs/QSPanelControllerBase.java
+@@ -395,11 +395,8 @@ public abstract class QSPanelControllerBase<T extends QSPanel> extends ViewContr
+     }
+ 
+     boolean shouldUseHorizontalLayout() {
+-        if (mShouldUseSplitNotificationShade)  {
+-            return false;
+-        }
+-        return mUsingMediaPlayer && mMediaHost.getVisible()
+-                && mLastOrientation == Configuration.ORIENTATION_LANDSCAPE;
++        // Q100 720x672 reports ORIENTATION_LANDSCAPE; keep vertical QS/media stacking.
++        return false;
+     }
+ 
+     private void logTiles() {

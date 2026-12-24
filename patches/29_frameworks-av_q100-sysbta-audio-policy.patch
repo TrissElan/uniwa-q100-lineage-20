@@ -1,0 +1,47 @@
+diff --git a/services/audiopolicy/common/managerdefinitions/src/Serializer.cpp b/services/audiopolicy/common/managerdefinitions/src/Serializer.cpp
+index 2f0ce75e47..7a4b1c8e21 100644
+--- a/services/audiopolicy/common/managerdefinitions/src/Serializer.cpp
++++ b/services/audiopolicy/common/managerdefinitions/src/Serializer.cpp
+@@ -25,6 +25,7 @@
+ #include <libxml/parser.h>
+ #include <libxml/xinclude.h>
+ #include <media/convert.h>
++#include <cutils/properties.h>
+ #include <utils/Log.h>
+ #include <utils/StrongPointer.h>
+ #include <utils/Errors.h>
+@@ -890,6 +891,34 @@ status_t PolicySerializer::deserialize(const char *configFile, AudioPolicyConfig
+     if (status != NO_ERROR) {
+         return status;
+     }
++
++    // Replace vendor bluetooth/a2dp modules with system-side Bluetooth Audio HAL (sysbta)
++    if (property_get_bool("persist.bluetooth.system_audio_hal.enabled", false)) {
++        for (auto it = modules.begin(); it != modules.end(); ) {
++            const char *name = (*it)->getName();
++            if (strcmp(name, "a2dp") == 0 ||
++                    strcmp(name, "a2dpsink") == 0 ||
++                    strcmp(name, "bluetooth") == 0 ||
++                    strcmp(name, "bluetooth_qti") == 0) {
++                ALOGI("sysbta: removed vendor audio policy module %s", name);
++                it = modules.erase(it);
++            } else {
++                ++it;
++            }
++        }
++        const char* a2dpFileName = "/system/etc/sysbta_audio_policy_configuration.xml";
++        if (version == "7.0" || version == "7.1") {
++            a2dpFileName = "/system/etc/sysbta_audio_policy_configuration_7_0.xml";
++        }
++        auto sysbtaDoc = make_xmlUnique(xmlParseFile(a2dpFileName));
++        xmlNodePtr sysbtaRoot = sysbtaDoc ? xmlDocGetRootElement(sysbtaDoc.get()) : nullptr;
++        if (sysbtaRoot != nullptr) {
++            auto maybeA2dpModule = deserialize<ModuleTraits>(sysbtaRoot, config);
++            if (std::holds_alternative<ModuleTraits::Element>(maybeA2dpModule)) {
++                modules.add(std::get<ModuleTraits::Element>(maybeA2dpModule));
++            }
++        }
++    }
+     config->setHwModules(modules);
+ 
+     // Global Configuration

@@ -8,6 +8,5 @@
     <string name="keypad_tile_label">Keypad touch</string>
     <string name="keypad_tile_mode_scroll">Scroll</string>
     <string name="keypad_tile_mode_dpad">DPAD</string>
-    <string name="keypad_tile_mode_touchpad">Touchpad</string>
     <string name="keypad_tile_mode_off">Off</string>
 </resources>

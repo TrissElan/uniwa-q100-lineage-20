@@ -1,13 +1,27 @@
 diff --git a/src/com/android/contacts/model/AccountTypeManager.java b/src/com/android/contacts/model/AccountTypeManager.java
-index 253097b..84907e2 100644
+index 253097b..9c1a2b3 100644
 --- a/src/com/android/contacts/model/AccountTypeManager.java
 +++ b/src/com/android/contacts/model/AccountTypeManager.java
-@@ -583,12 +583,20 @@ class AccountTypeManagerImpl extends AccountTypeManager
+@@ -62,7 +62,9 @@ import com.google.common.util.concurrent.MoreExecutors;
+ 
+ import java.util.ArrayList;
+ import java.util.Collections;
++import java.util.HashSet;
+ import java.util.List;
++import java.util.Set;
+ import java.util.concurrent.Callable;
+ import java.util.concurrent.Executor;
+ 
+@@ -583,17 +585,32 @@ class AccountTypeManagerImpl extends AccountTypeManager
                          "List should have exactly 3 elements");
  
                  final List<AccountInfo> result = new ArrayList<>();
++                final Set<AccountWithDataSet> seen = new HashSet<>();
 +                boolean hasDeviceAccount = false;
                  for (AccountWithDataSet account : input.get(0)) {
++                    if (!seen.add(account)) {
++                        continue;
++                    }
 +                    if (DEVICE_ACCOUNT_NAME.equals(account.name)
 +                            && mContext.getPackageName().equals(account.type)) {
 +                        hasDeviceAccount = true;
@@ -17,7 +31,15 @@ index 253097b..84907e2 100644
                  }
  
                  for (AccountWithDataSet account : input.get(1)) {
-+                    if (hasDeviceAccount && account.isNullAccount()) {
++                    if (!seen.add(account) || (hasDeviceAccount && account.isNullAccount())) {
++                        continue;
++                    }
+                     result.add(
+                             typeProvider.getTypeForAccount(account).wrapAccount(mContext, account));
+                 }
+ 
+                 for (AccountWithDataSet account : input.get(2)) {
++                    if (!seen.add(account)) {
 +                        continue;
 +                    }
                      result.add(

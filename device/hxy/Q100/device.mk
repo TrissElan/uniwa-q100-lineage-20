@@ -50,7 +50,9 @@ PRODUCT_SYSTEM_DEFAULT_PROPERTIES += \
     ro.telephony.sim.count=2 \
     persist.vendor.ims_support=1 \
     persist.dbg.volte_avail_ovr=1 \
-    persist.dbg.vt_avail_ovr=1
+    persist.dbg.vt_avail_ovr=1 \
+    persist.bluetooth.system_audio_hal.enabled=true \
+    persist.bluetooth.a2dp_offload.disabled=true
 
 # Overlays & System packages
 PRODUCT_PACKAGES += \
@@ -62,6 +64,8 @@ PRODUCT_PACKAGES += \
     DialerResQ100 \
     SettingsResQ100 \
     Q100ScreenMode \
+    audio.sysbta.default \
+    android.hardware.bluetooth.audio-service-system \
     netutils-wrapper-1.0 \
     com.android.nfc_extras \
     Tag \
@@ -87,7 +91,10 @@ PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/configs/permissions/unavailable_features_q100.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/permissions/unavailable_features_q100.xml \
     $(LOCAL_PATH)/configs/permissions/unavailable_features_q100.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/unavailable_features_q100.xml \
     $(LOCAL_PATH)/configs/permissions/privapp-permissions-q100.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/permissions/privapp-permissions-q100.xml \
-    $(LOCAL_PATH)/configs/display/display_settings.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/display_settings.xml
+    $(LOCAL_PATH)/configs/display/display_settings.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/display_settings.xml \
+    $(LOCAL_PATH)/configs/display/display_id_0.xml:$(TARGET_COPY_OUT_PRODUCT)/etc/displayconfig/display_id_0.xml \
+    $(LOCAL_PATH)/bluetooth/audio/config/sysbta_audio_policy_configuration.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/sysbta_audio_policy_configuration.xml \
+    $(LOCAL_PATH)/bluetooth/audio/config/sysbta_audio_policy_configuration_7_0.xml:$(TARGET_COPY_OUT_SYSTEM)/etc/sysbta_audio_policy_configuration_7_0.xml
 
 # Complete Lineage Recovery modules for vendor_boot
 PRODUCT_PACKAGES += \

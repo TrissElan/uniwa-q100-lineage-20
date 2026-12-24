@@ -1,8 +1,8 @@
 diff --git a/res/values-ko/strings.xml b/res/values-ko/strings.xml
-index 7dca85a..3a4b5c6 100644
+index 7dca85a..1a2b3c4 100644
 --- a/res/values-ko/strings.xml
 +++ b/res/values-ko/strings.xml
-@@ -551,4 +551,20 @@
+@@ -551,4 +551,19 @@
      <string name="sms_security_check_limit_summary">앱은 확인을 요청하기 전까지 1분 내에 %s개의 메시지만 보낼 수 있습니다.</string>
      <string name="sms_security_check_limit_summary_none">앱은 어떤 메시지도 확인 없이 보낼 수 없습니다.</string>
      <string name="sms_security_check_limit_always_confirm">항상 확인</string>
@@ -12,7 +12,6 @@ index 7dca85a..3a4b5c6 100644
 +    <string name="q100_pad_mode_title">터치 모드</string>
 +    <string name="q100_pad_mode_scroll">스크롤</string>
 +    <string name="q100_pad_mode_dpad">방향키</string>
-+    <string name="q100_pad_mode_touchpad">터치패드</string>
 +    <string name="q100_pad_mode_off">끄기</string>
 +    <string name="q100_pad_ime_mode_title">입력 중 동작</string>
 +    <string name="q100_pad_ime_mode_block">차단</string>
@@ -24,10 +23,10 @@ index 7dca85a..3a4b5c6 100644
 +    <string name="q100_pad_cooldown_invalid">%1$d~%2$d 사이의 숫자를 입력하세요.</string>
  </resources>
 diff --git a/res/values/arrays.xml b/res/values/arrays.xml
-index 27faf7f..8c9d0e1 100644
+index 27faf7f..5c6d7e8 100644
 --- a/res/values/arrays.xml
 +++ b/res/values/arrays.xml
-@@ -495,4 +495,29 @@
+@@ -495,4 +495,27 @@
          <item>1</item>
          <item>0</item>
      </string-array>
@@ -36,13 +35,11 @@ index 27faf7f..8c9d0e1 100644
 +    <string-array name="q100_pad_mode_entries" translatable="false">
 +        <item>@string/q100_pad_mode_scroll</item>
 +        <item>@string/q100_pad_mode_dpad</item>
-+        <item>@string/q100_pad_mode_touchpad</item>
 +        <item>@string/q100_pad_mode_off</item>
 +    </string-array>
 +    <string-array name="q100_pad_mode_values" translatable="false">
 +        <item>0</item>
 +        <item>1</item>
-+        <item>2</item>
 +        <item>3</item>
 +    </string-array>
 +
@@ -58,10 +55,10 @@ index 27faf7f..8c9d0e1 100644
 +    </string-array>
  </resources>
 diff --git a/res/values/strings.xml b/res/values/strings.xml
-index 52c07ed..9a0b1c2 100644
+index 52c07ed..2a3b4c5 100644
 --- a/res/values/strings.xml
 +++ b/res/values/strings.xml
-@@ -702,4 +702,20 @@
+@@ -702,4 +702,19 @@
      <string name="sms_security_check_limit_summary">Apps can send %s messages in 1 minute before requiring confirmation</string>
      <string name="sms_security_check_limit_summary_none">Apps are not allowed to send any messages without confirmation</string>
      <string name="sms_security_check_limit_always_confirm">Always confirm</string>
@@ -71,7 +68,6 @@ index 52c07ed..9a0b1c2 100644
 +    <string name="q100_pad_mode_title">Touch mode</string>
 +    <string name="q100_pad_mode_scroll">Scroll</string>
 +    <string name="q100_pad_mode_dpad">DPAD</string>
-+    <string name="q100_pad_mode_touchpad">Touchpad</string>
 +    <string name="q100_pad_mode_off">Off</string>
 +    <string name="q100_pad_ime_mode_title">While typing</string>
 +    <string name="q100_pad_ime_mode_block">Block</string>
@@ -120,7 +116,7 @@ index bcf0610..6d7e8f9 100644
          android:key="navigation_bar_category"
          android:title="@string/navigation_bar_category" >
 diff --git a/src/org/lineageos/lineageparts/input/ButtonSettings.java b/src/org/lineageos/lineageparts/input/ButtonSettings.java
-index 2910be6..4f5a6b7 100644
+index 2910be6..7c8d9e0 100644
 --- a/src/org/lineageos/lineageparts/input/ButtonSettings.java
 +++ b/src/org/lineageos/lineageparts/input/ButtonSettings.java
 @@ -16,7 +16,11 @@ import android.content.Context;
@@ -221,7 +217,7 @@ index 2910be6..4f5a6b7 100644
          if (preference == mSwapVolumeButtons) {
              int value;
  
-@@ -1034,6 +1083,76 @@ public class ButtonSettings extends SettingsPreferenceFragment
+@@ -1034,6 +1084,79 @@ public class ButtonSettings extends SettingsPreferenceFragment
          return super.onPreferenceTreeClick(preference);
      }
  
@@ -230,7 +226,10 @@ index 2910be6..4f5a6b7 100644
 +        if (mQ100PadMode != null) {
 +            int mode = Settings.Secure.getIntForUser(resolver, KEY_Q100_PAD_MODE, 0,
 +                    UserHandle.USER_CURRENT);
-+            String modeVal = Integer.toString(Math.max(0, Math.min(3, mode)));
++            if (mode != 1 && mode != 3) {
++                mode = 0;
++            }
++            String modeVal = Integer.toString(mode);
 +            mQ100PadMode.setValue(modeVal);
 +            mQ100PadMode.setSummary(mQ100PadMode.getEntry());
 +        }

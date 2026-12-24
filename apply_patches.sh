@@ -38,7 +38,12 @@ PATCH_ENTRIES=(
   "frameworks/base|25_frameworks-base_q100-nav-off-safe.patch"
   "frameworks/base|26_frameworks-base_q100-lockscreen-falsing-distance.patch"
   "packages/apps/Contacts|27_packages-apps-Contacts_q100-dedup-null-local-account.patch"
-  "frameworks/native|28_frameworks-native_q100-touchpad-top-tap.patch"
+  "frameworks/base|28_frameworks-base_q100-qs-vertical-media.patch"
+  "frameworks/av|29_frameworks-av_q100-sysbta-audio-policy.patch"
+  "packages/modules/Bluetooth|30_packages-modules-Bluetooth_q100-sysbta-hal.patch"
+  "system/sepolicy|31_system-sepolicy_q100-sysbta-neverallow.patch"
+  "frameworks/base|32_frameworks-base_q100-hbm-outdoor-toggle.patch"
+  "packages/apps/LineageParts|33_LineageParts_q100-livedisplay-hbm-outdoor-toggle.patch"
 )
 
 # Pre-flight path verification

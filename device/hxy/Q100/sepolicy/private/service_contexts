@@ -83,3 +83,4 @@ android.hardware.radio.sim.IRadioSim/se1                                 u:objec
 android.hardware.radio.sim.IRadioSim/se2                                 u:object_r:hal_radio_service:s0
 android.hardware.radio.sim.IRadioSim/se3                                 u:object_r:hal_radio_service:s0
 android.hardware.radio.sim.IRadioSim/se4                                 u:object_r:hal_radio_service:s0
+android.hardware.bluetooth.audio.IBluetoothAudioProviderFactory/sysbta   u:object_r:hal_audio_service:s0

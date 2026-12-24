@@ -11,6 +11,7 @@ import android.provider.Settings;
 public class KeypadTouchPickerActivity extends Activity {
 
     private static final String SETTING_Q100_PAD_MODE = "q100_pad_mode";
+    private static final int[] MODE_VALUES = new int[] { 0, 1, 3 };
     private AlertDialog mDialog;
 
     @Override
@@ -47,18 +48,24 @@ public class KeypadTouchPickerActivity extends Activity {
         final CharSequence[] labels = new CharSequence[] {
                 getString(R.string.keypad_tile_mode_scroll),
                 getString(R.string.keypad_tile_mode_dpad),
-                getString(R.string.keypad_tile_mode_touchpad),
                 getString(R.string.keypad_tile_mode_off)
         };
-        int current = Settings.Secure.getInt(getContentResolver(), SETTING_Q100_PAD_MODE, 0);
-        if (current < 0 || current >= labels.length) {
-            current = 0;
+        final int saved = Settings.Secure.getInt(getContentResolver(), SETTING_Q100_PAD_MODE, 0);
+        int checkedIndex = 0;
+        for (int i = 0; i < MODE_VALUES.length; i++) {
+            if (MODE_VALUES[i] == saved) {
+                checkedIndex = i;
+                break;
+            }
         }
 
         mDialog = new AlertDialog.Builder(this, getDialogTheme())
                 .setTitle(R.string.keypad_tile_label)
-                .setSingleChoiceItems(labels, current, (dialog, which) -> {
-                    Settings.Secure.putInt(getContentResolver(), SETTING_Q100_PAD_MODE, which);
+                .setSingleChoiceItems(labels, checkedIndex, (dialog, which) -> {
+                    if (which >= 0 && which < MODE_VALUES.length) {
+                        Settings.Secure.putInt(getContentResolver(),
+                                SETTING_Q100_PAD_MODE, MODE_VALUES[which]);
+                    }
                     dialog.dismiss();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
